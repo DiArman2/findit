@@ -1,0 +1,29 @@
+.contadores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 1rem 2rem;
+  padding-block: clamp(1.25rem, 3vw, 2rem);
+  list-style: none;
+
+  li { display: flex; align-items: baseline; gap: 0.625rem; color: var(--fi-suave); }
+  strong { color: var(--fi-tinta); font-size: var(--fi-h2); font-weight: 400; letter-spacing: -0.04em; line-height: 1; }
+}
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--fi-hueco);
+  margin-top: var(--fi-hueco);
+  list-style: none;
+
+  .tarjeta { min-height: 17rem; }
+}
+
+.numero { margin-top: auto; font-size: 3.5rem; letter-spacing: -0.04em; line-height: 1; }
+.tarjeta--bosque .numero { color: var(--fi-acento); }
+
+#explorar { scroll-margin-top: var(--fi-hueco); }
+
+app-empty-state { margin-top: var(--fi-hueco); }
+app-pagination { display: block; margin-block: 1.5rem; }

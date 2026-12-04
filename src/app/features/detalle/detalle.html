@@ -1,0 +1,158 @@
+@if (pub(); as p) {
+  <div class="marco">
+    <button class="btn volver" type="button" (click)="volver()"><app-icon nombre="izquierda" [tam]="18" /> Volver</button>
+
+    <div class="ficha-objeto">
+      <div class="foto">
+        @if (p.imagen; as src) {
+          <img [src]="src" [alt]="p.textoAlt ?? ''" />
+        } @else {
+          <app-icon [nombre]="catalogos.categoria(p.categoriaId)?.icono ?? 'mochila'" [tam]="140" />
+        }
+      </div>
+      <article class="tarjeta" [class.tarjeta--bosque]="p.tipo === 'encontrado'">
+        <div class="badges">
+          <app-status-badge [valor]="p.tipo" />
+          <app-status-badge [valor]="p.estado" />
+        </div>
+        <h1>{{ p.titulo }}</h1>
+        <p class="texto">{{ p.descripcion }}</p>
+        <dl class="ficha">
+          <dt>Categoría</dt><dd>{{ catalogos.nombreCategoria(p.categoriaId) }}</dd>
+          <dt>Lugar</dt><dd>{{ catalogos.nombreLugar(p.lugarId) }}</dd>
+          <dt>Fecha</dt><dd>{{ p.fechaEvento | date: 'dd/MM/yyyy' }}</dd>
+          @if (p.lugarResguardo) { <dt>Queda en</dt><dd>{{ p.lugarResguardo }}</dd> }
+        </dl>
+      </article>
+    </div>
+  </div>
+
+  @if (p.tipo === 'encontrado') {
+    <section class="marco" aria-labelledby="titulo-reclamo">
+      <div class="panel reclamo">
+        <div class="reclamo__texto">
+          <p class="etiqueta">{{ esAutor() ? 'Tu hallazgo' : auth.esAdmin() ? 'Verificación' : 'Reclamo' }}</p>
+          @if (esAutor() || auth.esAdmin()) {
+            <h2 id="titulo-reclamo">Verificación <span class="gris">del dueño</span></h2>
+            <p class="ayuda">La respuesta es privada: quien reclama solo ve la pregunta.</p>
+          } @else {
+            <h2 id="titulo-reclamo">¿Es tuyo? <span class="gris">Demuéstralo con un detalle</span></h2>
+            <p class="ayuda">Quien lo encontró comparará tu respuesta y decidirá. Los contactos se comparten solo si acepta.</p>
+          }
+        </div>
+
+        <div class="reclamo__accion">
+          <div class="pregunta">
+            <app-icon nombre="pregunta" [tam]="24" />
+            <p><span class="ayuda">Pregunta de verificación</span><br />{{ p.preguntaVerificacion }}</p>
+          </div>
+
+          @if (esAutor() || auth.esAdmin()) {
+            @if (respuestaPrivada(); as r) {
+              <div class="pregunta privada">
+                <app-icon nombre="candado" [tam]="24" />
+                <p><span class="ayuda">Respuesta correcta (privada)</span><br />{{ r }}</p>
+              </div>
+            }
+            @if (esAutor()) {
+              <a class="btn" routerLink="/mi-espacio" [queryParams]="{ tab: 'recibidos' }">
+                {{ reclamosRecibidos() }} {{ reclamosRecibidos() === 1 ? 'reclamo recibido' : 'reclamos recibidos' }}
+                <span class="btn__flecha"><app-icon nombre="derecha" [tam]="16" /></span>
+              </a>
+            }
+          } @else {
+            @if (miReclamo(); as c) {
+              <div class="mi-reclamo">
+                <h3>Tu reclamo</h3>
+                <p><span class="ayuda">Respondiste:</span> {{ c.respuesta }}</p>
+                <app-caso-estado [caso]="c" [contacto]="contacto()" />
+                <a class="btn" routerLink="/mi-espacio" [queryParams]="{ tab: 'reclamos' }">Ver en Mi espacio <span class="btn__flecha"><app-icon nombre="derecha" [tam]="16" /></span></a>
+              </div>
+            }
+            @if (p.estado !== 'activa') {
+              @if (!miReclamo()) { <p>Este objeto ya no admite reclamos.</p> }
+            } @else if (!auth.autenticado()) {
+              <a class="btn btn--bosque btn--grande" routerLink="/login" [queryParams]="{ volver: '/objeto/' + p.id }">
+                Es mío <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+              </a>
+              <p class="ayuda">Inicia sesión para responder; volverás a este objeto.</p>
+            } @else if (puedeReclamar()) {
+              <form class="formulario" (submit)="$event.preventDefault(); reclamar()" novalidate>
+                <div class="campo">
+                  <label for="respuesta">Tu respuesta</label>
+                  <textarea #campoRespuesta id="respuesta" class="control" [formControl]="respuesta" [attr.aria-invalid]="respuesta.touched && respuesta.invalid" aria-describedby="respuesta-error"></textarea>
+                  <app-field-error id="respuesta-error" [errores]="respuesta.errors" [visible]="respuesta.touched" />
+                </div>
+                <app-field-error role="alert" [texto]="error()" />
+                <button class="btn btn--bosque btn--grande" type="submit">
+                  Es mío <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+                </button>
+              </form>
+            }
+          }
+        </div>
+      </div>
+    </section>
+  } @else if (p.estado === 'activa' && !esAutor() && !auth.esAdmin()) {
+    <section class="marco">
+      <div class="panel franja">
+        <h2>¿Lo encontraste? <span class="gris">Publica el hallazgo</span></h2>
+        <a class="btn btn--bosque btn--grande" routerLink="/publicar" [queryParams]="{ tipo: 'encontrado' }">
+          Encontré algo <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+        </a>
+      </div>
+    </section>
+  }
+
+  @if (esAutor()) {
+    <section class="marco">
+      <div class="panel franja">
+        <p>Esta publicación es tuya.</p>
+        <div class="acciones">
+          @if (editable()) {
+            <a class="btn" [routerLink]="['/publicar', p.id, 'editar']"><app-icon nombre="editar" [tam]="18" /> Editar</a>
+          }
+          <a class="btn" routerLink="/mi-espacio" [queryParams]="{ tab: 'publicaciones' }">Gestionar en Mi espacio <span class="btn__flecha"><app-icon nombre="derecha" [tam]="16" /></span></a>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (comparada(); as v) {
+    <section class="marco" aria-label="Comparación">
+      @if (esAutor()) {
+        <app-comparacion [mia]="p" [otra]="v.publicacion" [coincidencia]="v.coincidencia" />
+      } @else {
+        <app-comparacion [mia]="v.publicacion" [otra]="p" [coincidencia]="v.coincidencia" />
+      }
+    </section>
+  }
+
+  @if (esAutor()) {
+    <section class="marco" aria-labelledby="titulo-coincidencias">
+      <div class="panel cabeza">
+        <p class="etiqueta">Coincidencias</p>
+        <div class="cabeza__fila">
+          <h2 id="titulo-coincidencias">Publicaciones <span class="gris">que se parecen</span></h2>
+          <p class="ayuda">El porcentaje combina categoría, lugar, fecha y texto.</p>
+        </div>
+      </div>
+      @if (coincidencias().length) {
+        <ul class="coincidencias">
+          @for (v of coincidencias(); track v.coincidencia.id) {
+            <li>
+              <app-match-card [vista]="v" [comparar]="comparada()?.coincidencia?.id === v.coincidencia.id ? null : { objeto: p.id, con: v.publicacion.id }" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty-state class="sin" icono="coincidencia" titulo="Aún no hay coincidencias" texto="Te avisaremos cuando alguien publique algo parecido." />
+      }
+    </section>
+  }
+} @else {
+  <div class="contenedor seccion">
+    <h1 class="oculto-visual">Objeto no disponible</h1>
+    <app-empty-state titulo="Este objeto ya no está disponible" texto="Puede que lo hayan archivado, eliminado o retirado." textoAccion="Volver" (accion)="volver()" />
+  </div>
+}

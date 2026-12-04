@@ -1,0 +1,66 @@
+<form [formGroup]="form" role="search" (submit)="$event.preventDefault()">
+  <div class="principal">
+    <div class="buscar">
+      <label class="oculto-visual" for="q">Buscar publicaciones</label>
+      <app-icon nombre="buscar" />
+      <input id="q" class="control" type="search" formControlName="q" autocomplete="off" [placeholder]="placeholder()" />
+    </div>
+
+    <fieldset class="tipos">
+      <legend class="oculto-visual">Tipo de publicación</legend>
+      @for (t of tipos; track t.valor) {
+        <label>
+          <input class="oculto-visual" type="radio" formControlName="tipo" [value]="t.valor" />
+          <span>{{ t.texto }}</span>
+        </label>
+      }
+    </fieldset>
+
+    <button class="btn" type="button" aria-controls="avanzados" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
+      <app-icon nombre="filtro" [tam]="18" /> Filtros
+      @if (activos()) {
+        <span class="cuenta">{{ activos() }}<span class="oculto-visual"> activos</span></span>
+      }
+    </button>
+  </div>
+
+  <div id="avanzados" class="avanzados" [hidden]="!abierto()">
+    <div class="campo">
+      <label for="categoria">Categoría</label>
+      <select id="categoria" class="control" formControlName="categoriaId">
+        <option [ngValue]="null">Todas</option>
+        @for (c of catalogos.categorias; track c.id) {
+          <option [ngValue]="c.id">{{ c.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="lugar">Lugar</label>
+      <select id="lugar" class="control" formControlName="lugarId">
+        <option [ngValue]="null">Todos</option>
+        @for (l of catalogos.lugares; track l.id) {
+          <option [ngValue]="l.id">{{ l.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="campo">
+      <label for="desde">Desde</label>
+      <input id="desde" class="control" type="date" formControlName="desde" [attr.aria-invalid]="form.hasError('rangoInvalido')" aria-describedby="rango-error" />
+    </div>
+    <div class="campo">
+      <label for="hasta">Hasta</label>
+      <input id="hasta" class="control" type="date" formControlName="hasta" [attr.aria-invalid]="form.hasError('rangoInvalido')" aria-describedby="rango-error" />
+    </div>
+  </div>
+  <app-field-error
+    id="rango-error"
+    role="alert"
+    [texto]="form.hasError('rangoInvalido') ? 'La fecha «desde» no puede ser posterior a «hasta».' : ''"
+  />
+
+  @if (hayFiltros()) {
+    <button class="btn limpiar" type="button" (click)="limpiar()">
+      <app-icon nombre="cerrar" [tam]="16" /> Limpiar filtros
+    </button>
+  }
+</form>

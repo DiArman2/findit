@@ -1,0 +1,34 @@
+.reporte {
+  background: var(--fi-error-fondo);
+
+  .ayuda { color: var(--fi-error); }
+}
+
+details {
+  margin-top: var(--fi-hueco);
+  padding-block: 1.25rem;
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 0.5rem;
+    border-radius: var(--fi-radio-control);
+    font-size: 1.0625rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker { display: none; }
+    app-icon { transition: transform var(--fi-trans); }
+  }
+
+  &[open] summary app-icon { transform: rotate(180deg); }
+  .lista { margin-top: 1rem; }
+}
+
+.resuelto {
+  overflow-wrap: anywhere;
+
+  strong { font-weight: 500; }
+  p { display: flex; align-items: center; gap: 0.5rem; }
+}

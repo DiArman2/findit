@@ -1,0 +1,79 @@
+<section class="marco">
+  <div class="hero">
+    <div class="titular hero__texto">
+      <h1>Encuentra lo que <span class="gris">perdiste en el campus</span></h1>
+      <p>Publica, compara y recupera objetos con la comunidad de la ESPE.</p>
+      <div class="acciones">
+        @if (auth.esAdmin()) {
+          <a class="btn btn--grande" routerLink="/admin">
+            Ir a moderación <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+          </a>
+        } @else {
+          <a class="btn btn--grande" routerLink="/publicar" [queryParams]="{ tipo: 'perdido' }">
+            Perdí algo <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+          </a>
+          <a class="btn btn--grande btn--claro" routerLink="/publicar" [queryParams]="{ tipo: 'encontrado' }">
+            Encontré algo <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+          </a>
+        }
+      </div>
+    </div>
+    <app-paisaje class="hero__paisaje" />
+  </div>
+</section>
+
+<section class="marco" aria-label="FindIt en cifras">
+  <ul class="panel contadores">
+    @for (c of contadores(); track c.texto) {
+      <li><strong>{{ c.valor }}</strong> {{ c.texto }}</li>
+    }
+  </ul>
+</section>
+
+<section class="marco" id="como-funciona" aria-labelledby="titulo-pasos">
+  <div class="panel cabeza malla">
+    <p class="etiqueta">Cómo funciona</p>
+    <div class="cabeza__fila">
+      <h2 id="titulo-pasos">Cuatro pasos claros, <span class="gris">del aviso a la entrega</span></h2>
+      <p class="ayuda">Tus datos de contacto solo se muestran a la otra parte cuando el reclamo es aceptado.</p>
+    </div>
+  </div>
+  <ol class="pasos">
+    @for (p of pasos; track p.titulo; let i = $index) {
+      <li class="tarjeta" [class.tarjeta--bosque]="i % 2 === 0">
+        <app-icon [nombre]="p.icono" [tam]="28" />
+        <h3>{{ p.titulo }}</h3>
+        <p class="gris">{{ p.texto }}</p>
+        <span class="numero" aria-hidden="true">{{ i + 1 }}</span>
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="marco" id="explorar" aria-labelledby="titulo-explorar">
+  <div class="panel cabeza">
+    <p class="etiqueta">Explorar</p>
+    <div class="cabeza__fila">
+      <h2 id="titulo-explorar">Mira lo publicado <span class="gris">por la comunidad</span></h2>
+      <p class="ayuda" role="status">{{ lista.total() }} {{ lista.total() === 1 ? 'publicación' : 'publicaciones' }}</p>
+    </div>
+    <app-filter-bar [valor]="lista.filtro()" (cambio)="lista.filtrar($event)" />
+  </div>
+
+  <h3 #resultados class="oculto-visual" tabindex="-1">Resultados, página {{ lista.pagina() }}</h3>
+  @if (lista.visibles().length) {
+    <ul class="cuadricula">
+      @for (p of lista.visibles(); track p.id) {
+        <li><app-item-card [pub]="p" /></li>
+      }
+    </ul>
+    <app-pagination [pagina]="lista.pagina()" [total]="lista.total()" [porPagina]="lista.porPagina" (cambio)="irAPagina($event)" />
+  } @else {
+    <app-empty-state
+      titulo="No hay publicaciones con esos filtros"
+      texto="Prueba con otras palabras o quita algún filtro."
+      textoAccion="Limpiar filtros"
+      (accion)="filterBar().limpiar()"
+    />
+  }
+</section>

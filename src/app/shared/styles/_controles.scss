@@ -1,0 +1,124 @@
+// Estilos base de controles. Los usa styles.scss (páginas normales) y, con @use,
+// cada componente con Shadow DOM: los estilos globales no entran al shadow root
+// y solo las variables --fi-* lo cruzan.
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 3px solid var(--fi-foco);
+  outline-offset: 2px;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+fieldset { border: 0; min-width: 0; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.oculto-visual {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// ---------- Botones píldora ----------
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--fi-borde-control);
+  border-radius: var(--fi-radio-pill);
+  background: var(--fi-superficie);
+  color: var(--fi-tinta);
+  font-weight: 450;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--fi-trans), border-color var(--fi-trans);
+
+  &:hover { background: var(--fi-superficie-2); }
+
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  // Flecha dentro de un círculo oscuro
+  &__flecha {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin-right: -0.75rem;
+    border-radius: 50%;
+    background: var(--fi-bosque);
+    color: #fff;
+    transition: transform var(--fi-trans);
+  }
+
+  &:hover &__flecha { transform: translateX(2px); }
+
+  // Secundario: translúcido, con el círculo solo en contorno
+  &--claro { background: rgb(255 255 255 / 35%); }
+  &--claro &__flecha { border: 1px solid var(--fi-bosque); background: transparent; color: var(--fi-bosque); }
+
+  &--bosque { border-color: transparent; background: var(--fi-bosque); color: #fff; }
+  &--bosque:hover { background: var(--fi-bosque-2); }
+  &--bosque &__flecha { background: var(--fi-acento); color: var(--fi-bosque); }
+
+  &--peligro { border-color: transparent; background: var(--fi-error-fondo); color: var(--fi-error); }
+  &--peligro:hover { background: var(--fi-error-fondo-2); }
+
+  &--grande { min-height: 3.5rem; padding-left: 1.75rem; font-size: 1.0625rem; }
+  &--grande &__flecha { width: 2.5rem; height: 2.5rem; }
+
+  &--icono { width: 2.75rem; padding: 0; }
+}
+
+// ---------- Formularios ----------
+.campo {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+
+  label, legend { font-size: 0.9375rem; font-weight: 500; }
+}
+
+.ayuda { color: var(--fi-suave); font-size: 0.875rem; }
+
+.control {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.875rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--fi-borde-control);
+  border-radius: var(--fi-radio-control);
+  background: var(--fi-superficie);
+  transition: border-color var(--fi-trans);
+
+  &::placeholder { color: var(--fi-suave); opacity: 1; }
+  &:hover { border-color: var(--fi-texto); }
+  &[aria-invalid='true'] { border-color: var(--fi-error); }
+}
+
+textarea.control { min-height: 7rem; resize: vertical; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

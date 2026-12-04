@@ -1,0 +1,174 @@
+<ol class="progreso">
+  @for (p of pasos; track p; let i = $index) {
+    <li [class.hecho]="i < paso()" [class.actual]="i === paso()" [attr.aria-current]="i === paso() ? 'step' : null">
+      <span class="num">
+        @if (i < paso()) { <app-icon nombre="check" [tam]="16" /> } @else { {{ i + 1 }} }
+      </span>
+      {{ p }}
+    </li>
+  }
+</ol>
+
+<form [formGroup]="form" (ngSubmit)="siguiente()" novalidate>
+  <h2 #tituloPaso tabindex="-1">
+    <span class="oculto-visual">Paso {{ paso() + 1 }} de 3: </span>{{ pasos[paso()] }}
+  </h2>
+
+  @switch (paso()) {
+    @case (0) {
+      <ng-container formGroupName="que">
+        @if (editando()) {
+          <p class="ayuda">El tipo de publicación no se puede cambiar: <app-status-badge [valor]="inicial()!.tipo" /></p>
+        } @else {
+          <fieldset class="campo" aria-describedby="tipo-error">
+            <legend>¿Perdiste o encontraste algo?</legend>
+            <div class="tipos">
+              <label>
+                <input class="oculto-visual" type="radio" formControlName="tipo" value="perdido" data-campo="tipo" />
+                <span><app-icon nombre="buscar" [tam]="24" /><strong>Perdí algo</strong><small>Te avisamos si alguien lo encuentra.</small></span>
+              </label>
+              <label>
+                <input class="oculto-visual" type="radio" formControlName="tipo" value="encontrado" />
+                <span><app-icon nombre="entrega" [tam]="24" /><strong>Encontré algo</strong><small>Ayuda a que vuelva a su dueño.</small></span>
+              </label>
+            </div>
+            <app-field-error id="tipo-error" [errores]="que.tipo.errors" [visible]="que.tipo.touched" />
+          </fieldset>
+        }
+        <div class="dos">
+          <div class="campo">
+            <label for="categoriaId">Categoría</label>
+            <select id="categoriaId" class="control" formControlName="categoriaId" [attr.aria-invalid]="malo(que.categoriaId)" aria-describedby="categoria-error">
+              <option [ngValue]="null" disabled>Elige una categoría</option>
+              @for (c of catalogos.categorias; track c.id) { <option [ngValue]="c.id">{{ c.nombre }}</option> }
+            </select>
+            <app-field-error id="categoria-error" [errores]="que.categoriaId.errors" [visible]="que.categoriaId.touched" />
+          </div>
+          <div class="campo">
+            <label for="lugarId">Lugar</label>
+            <select id="lugarId" class="control" formControlName="lugarId" [attr.aria-invalid]="malo(que.lugarId)" aria-describedby="lugar-error">
+              <option [ngValue]="null" disabled>Elige un lugar</option>
+              @for (l of catalogos.lugares; track l.id) { <option [ngValue]="l.id">{{ l.nombre }}</option> }
+            </select>
+            <app-field-error id="lugar-error" [errores]="que.lugarId.errors" [visible]="que.lugarId.touched" />
+          </div>
+          <div class="campo">
+            <label for="fechaEvento">Fecha</label>
+            <input id="fechaEvento" class="control" type="date" [max]="hoy" formControlName="fechaEvento" [attr.aria-invalid]="malo(que.fechaEvento)" aria-describedby="fecha-error" />
+            <app-field-error id="fecha-error" [errores]="que.fechaEvento.errors" [visible]="que.fechaEvento.touched" />
+          </div>
+        </div>
+      </ng-container>
+    }
+
+    @case (1) {
+      <ng-container formGroupName="detalles">
+        <div class="campo">
+          <label for="titulo">Título</label>
+          <input id="titulo" class="control" formControlName="titulo" placeholder="Mochila negra con llavero" [attr.aria-invalid]="malo(det.titulo)" aria-describedby="titulo-error" />
+          <app-field-error id="titulo-error" [errores]="det.titulo.errors" [visible]="det.titulo.touched" />
+        </div>
+        <div class="campo">
+          <label for="descripcion">Descripción pública</label>
+          <textarea id="descripcion" class="control" formControlName="descripcion" [attr.aria-invalid]="malo(det.descripcion)" aria-describedby="descripcion-ayuda descripcion-error"></textarea>
+          <span class="ayuda" id="descripcion-ayuda">
+            Color, marca, tamaño y dónde estaba. {{ det.descripcion.value.length }}/500
+            @if (que.tipo.value === 'encontrado') { No incluyas la respuesta de verificación. }
+          </span>
+          <app-field-error id="descripcion-error" [errores]="det.descripcion.errors" [visible]="det.descripcion.touched" />
+        </div>
+
+        <div class="campo">
+          <label for="imagen">Imagen <span class="ayuda">(opcional)</span></label>
+          @if (imagen(); as src) {
+            <div class="previa">
+              <img [src]="src" alt="Vista previa de la imagen elegida" />
+              <button class="btn" type="button" (click)="quitarImagen()"><app-icon nombre="basura" [tam]="18" /> Quitar imagen</button>
+            </div>
+          }
+          <input id="imagen" class="control archivo" type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirImagen($event)" [attr.aria-invalid]="!!errorImagen()" aria-describedby="imagen-ayuda imagen-error" />
+          <span class="ayuda" id="imagen-ayuda" role="status">{{ procesando() ? 'Preparando la imagen…' : 'JPG, PNG o WebP. Se reduce automáticamente.' }}</span>
+          <app-field-error id="imagen-error" role="alert" [texto]="errorImagen()" />
+        </div>
+        @if (imagen()) {
+          <div class="campo">
+            <label for="textoAlt">Describe la imagen</label>
+            <input id="textoAlt" class="control" formControlName="textoAlt" placeholder="Mochila negra sobre una mesa" [attr.aria-invalid]="malo(det.textoAlt)" aria-describedby="alt-ayuda alt-error" />
+            <span class="ayuda" id="alt-ayuda">Texto alternativo para quienes usan lector de pantalla.</span>
+            <app-field-error id="alt-error" [errores]="det.textoAlt.errors" [visible]="det.textoAlt.touched" />
+          </div>
+        }
+
+        @if (que.tipo.value === 'encontrado') {
+          <fieldset class="verificacion" formGroupName="hallazgo">
+            <legend class="oculto-visual">Datos del hallazgo</legend>
+            <div class="campo">
+              <label for="lugarResguardo">¿Dónde queda el objeto?</label>
+              <input id="lugarResguardo" class="control" list="resguardos" formControlName="lugarResguardo" placeholder="Lo tengo conmigo" [attr.aria-invalid]="malo(hal.lugarResguardo)" aria-describedby="resguardo-error" />
+              <datalist id="resguardos">@for (s of sugerenciasResguardo; track s) { <option [value]="s"></option> }</datalist>
+              <app-field-error id="resguardo-error" [errores]="hal.lugarResguardo.errors" [visible]="hal.lugarResguardo.touched" />
+            </div>
+            <div class="campo">
+              <label for="preguntaVerificacion">Pregunta de verificación <span class="ayuda">(pública)</span></label>
+              <input id="preguntaVerificacion" class="control" formControlName="preguntaVerificacion" placeholder="¿Qué figura tiene el llavero?" [attr.aria-invalid]="malo(hal.preguntaVerificacion)" aria-describedby="pregunta-ayuda pregunta-error" />
+              <span class="ayuda" id="pregunta-ayuda">Algo que solo el dueño sabría y que no se vea en la foto.</span>
+              <app-field-error id="pregunta-error" [errores]="hal.preguntaVerificacion.errors" [visible]="hal.preguntaVerificacion.touched" />
+            </div>
+            <div class="campo">
+              <label for="respuestaVerificacion">Respuesta correcta <span class="ayuda">(privada)</span></label>
+              <input id="respuestaVerificacion" class="control" autocomplete="off" formControlName="respuestaVerificacion" placeholder="Un dinosaurio verde" [attr.aria-invalid]="malo(hal.respuestaVerificacion)" aria-describedby="respuesta-ayuda respuesta-error" />
+              <span class="ayuda candado" id="respuesta-ayuda"><app-icon nombre="candado" [tam]="16" /> No se muestra a quien reclama. Te servirá para comparar.</span>
+              <app-field-error id="respuesta-error" [errores]="hal.respuestaVerificacion.errors" [visible]="hal.respuestaVerificacion.touched" />
+            </div>
+          </fieldset>
+        }
+      </ng-container>
+    }
+
+    @case (2) {
+      <div class="resumen">
+        <div class="resumen__cabeza">
+          <app-status-badge [valor]="$any(que.tipo.value)" />
+          <button class="btn" type="button" (click)="irA(0)"><app-icon nombre="editar" [tam]="18" /> Cambiar qué pasó</button>
+        </div>
+        <dl>
+          <dt>Categoría</dt><dd>{{ catalogos.nombreCategoria(que.categoriaId.value!) }}</dd>
+          <dt>Lugar</dt><dd>{{ catalogos.nombreLugar(que.lugarId.value!) }}</dd>
+          <dt>Fecha</dt><dd>{{ que.fechaEvento.value | date: 'dd/MM/yyyy' }}</dd>
+        </dl>
+      </div>
+      <div class="resumen">
+        <div class="resumen__cabeza">
+          <h3>{{ det.titulo.value }}</h3>
+          <button class="btn" type="button" (click)="irA(1)"><app-icon nombre="editar" [tam]="18" /> Cambiar detalles</button>
+        </div>
+        <p class="texto">{{ det.descripcion.value }}</p>
+        @if (imagen(); as src) { <img [src]="src" [alt]="det.textoAlt.value" /> }
+        @if (que.tipo.value === 'encontrado') {
+          <dl>
+            <dt>Queda en</dt><dd>{{ hal.lugarResguardo.value }}</dd>
+            <dt>Pregunta</dt><dd>{{ hal.preguntaVerificacion.value }}</dd>
+            <dt><app-icon nombre="candado" [tam]="14" etiqueta="Privada" /> Respuesta</dt><dd>{{ hal.respuestaVerificacion.value }}</dd>
+          </dl>
+        }
+      </div>
+      @if (!editando()) {
+        <p class="ayuda">Se publicará al instante. La administración puede retirar contenido no apto o sensible.</p>
+      }
+    }
+  }
+
+  <app-field-error role="alert" [texto]="error()" />
+
+  <div class="botones">
+    @if (paso() === 0) {
+      <button class="btn" type="button" (click)="cancelar.emit()">Cancelar</button>
+    } @else {
+      <button class="btn" type="button" (click)="irA(paso() - 1)"><app-icon nombre="izquierda" [tam]="18" /> Atrás</button>
+    }
+    <button class="btn btn--bosque btn--grande" type="submit" [disabled]="procesando()">
+      {{ paso() < 2 ? 'Continuar' : editando() ? 'Guardar cambios' : 'Publicar' }}
+      <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+    </button>
+  </div>
+</form>

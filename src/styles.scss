@@ -1,0 +1,210 @@
+// Sistema de diseño de FindIt: todo se define con variables --fi-*.
+@use 'controles';
+
+// Inter variable, servida desde el propio proyecto (sin CDN). El subconjunto latino cubre el español.
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  color-scheme: light;
+
+  // Color
+  --fi-fondo: #f7f8f6;
+  --fi-superficie: #ffffff;
+  --fi-superficie-2: #edf0ec;
+  --fi-texto: #141a16;
+  --fi-tinta: #1b3325; // titulares
+  --fi-suave: #5b645e; // AA también sobre el cielo
+  --fi-gris: #6a716c; // segunda mitad de los titulares (AA sobre el fondo)
+  --fi-linea: #dde2dc;
+  --fi-borde-control: #838d86; // 3:1 sobre blanco
+  --fi-cielo: #cfe4f6;
+  --fi-bosque: #1f3d2b;
+  --fi-bosque-2: #2b5239;
+  --fi-sobre-bosque: #eef4ea;
+  --fi-sobre-bosque-suave: #b9cbbd;
+  --fi-acento: #c5ecac;
+  --fi-acento-suave: #e7f6dc;
+  --fi-aviso: #6f4700;
+  --fi-aviso-fondo: #fdf0d3;
+  --fi-error: #a32020;
+  --fi-error-fondo: #fceaea;
+  --fi-error-fondo-2: #f8d9d9;
+  --fi-info: #14506f;
+  --fi-info-fondo: #e0f0f9;
+  --fi-foco: #1b6fa3;
+
+  // Forma y espacio
+  --fi-radio: 24px;
+  --fi-radio-sm: 20px;
+  --fi-radio-control: 14px;
+  --fi-radio-pill: 999px;
+  --fi-ancho: 1160px;
+  --fi-margen: clamp(1rem, 4vw, 2.5rem);
+  --fi-hueco: 6px; // separación mínima entre paneles, estilo mosaico
+  --fi-seccion: clamp(3rem, 8vw, 6rem);
+  --fi-sombra: 0 8px 28px rgb(20 26 22 / 8%);
+
+  // Tipografía y movimiento
+  --fi-fuente: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fi-h1: clamp(2.375rem, 5.5vw, 4rem);
+  --fi-h2: clamp(1.625rem, 3.4vw, 2.5rem);
+  --fi-h3: 1.375rem;
+  --fi-trans: 180ms ease;
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+
+// En móvil, lo enfocado no debe quedar debajo de la barra inferior
+@media (max-width: 767px) {
+  html { scroll-padding-bottom: 5.5rem; }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--fi-fondo);
+  color: var(--fi-texto);
+  font-family: var(--fi-fuente);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 { color: var(--fi-tinta); font-weight: 400; line-height: 1.15; letter-spacing: -0.035em; text-wrap: balance; }
+h1 { font-size: var(--fi-h1); }
+h2 { font-size: var(--fi-h2); }
+p { text-wrap: pretty; }
+h3 { font-size: var(--fi-h3); letter-spacing: -0.02em; line-height: 1.25; }
+a { color: inherit; }
+img { max-width: 100%; }
+
+// Las vistas son elementos propios (en línea por defecto) que envuelven bloques
+main > :not(router-outlet) { display: block; }
+
+.contenedor {
+  width: 100%;
+  max-width: calc(var(--fi-ancho) + 2 * var(--fi-margen));
+  margin-inline: auto;
+  padding-inline: var(--fi-margen);
+}
+
+.seccion { padding-block: var(--fi-seccion); }
+
+// Segunda mitad de los titulares
+.gris { color: var(--fi-gris); }
+
+// Marco: los paneles llegan casi al borde y se separan por un hueco mínimo
+.marco { padding-inline: var(--fi-hueco); margin-bottom: var(--fi-hueco); }
+
+.panel {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: var(--fi-radio);
+  background: var(--fi-superficie);
+}
+
+// Hero: panel de cielo con la ilustración al pie
+.hero {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--fi-radio);
+  background: linear-gradient(100deg, var(--fi-cielo), transparent 75%), linear-gradient(#dcecf8, #fff 70%);
+
+  .gris { color: var(--fi-suave); }
+  h1 { max-width: 16ch; }
+  .acciones { justify-content: center; margin-top: 1rem; }
+
+  &__texto { padding: clamp(3rem, 7vw, 5.5rem) 1.25rem 2rem; }
+  &__paisaje { height: clamp(180px, 27vw, 360px); }
+}
+
+// Cuadrícula tenue de fondo
+.tarjeta.malla, .panel.malla {
+  background:
+    linear-gradient(rgb(255 255 255 / 15%), #fff 90%),
+    repeating-linear-gradient(115deg, var(--fi-linea) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(25deg, var(--fi-linea) 0 1px, transparent 1px 56px),
+    #fff;
+}
+
+// Encabezado de sección: título a la izquierda y apoyo a la derecha
+.cabeza {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+
+  &__fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+
+    h2 { flex: 1 1 18rem; max-width: 22ch; }
+    .ayuda { max-width: 22rem; }
+  }
+}
+
+// Cuadrícula de tarjetas
+.cuadricula {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--fi-hueco);
+  margin-top: var(--fi-hueco);
+  list-style: none;
+}
+
+// Datos al pie de una tarjeta
+.ficha {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.375rem 1.5rem;
+  margin-top: auto;
+  font-size: 0.875rem;
+
+  dt { color: var(--fi-suave); }
+}
+
+// Etiqueta de sección: ‹ Sección
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--fi-suave);
+  font-size: 0.8125rem;
+
+  &::before { content: '‹' / ''; }
+}
+
+.titular {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+.tarjeta {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--fi-radio);
+  background: var(--fi-superficie);
+
+  // En tarjetas, el contenido se apila y la ficha cae al pie
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  .campo, .ficha { width: 100%; }
+
+  &--bosque { --fi-foco: var(--fi-acento); background: var(--fi-bosque); color: var(--fi-sobre-bosque); }
+  &--bosque :is(h1, h2, h3) { color: inherit; }
+  &--bosque :is(.gris, .etiqueta, dt) { color: var(--fi-sobre-bosque-suave); }
+}

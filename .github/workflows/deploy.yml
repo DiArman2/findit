@@ -1,0 +1,66 @@
+# Pruebas, compilación y despliegue automático en GitHub Pages.
+# Requisito: en el repositorio, Settings > Pages > Source = "GitHub Actions".
+name: CI y despliegue
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un grupo por rama: un pull request no cancela un despliegue en curso.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v7
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas (Vitest)
+        run: npm run test:ci
+
+      - name: Compilar (build de producción)
+        run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+
+      # GitHub Pages no conoce las rutas de Angular: 404.html redirige todo a la SPA.
+      - name: Preparar fallback de rutas
+        run: cp dist/findit/browser/index.html dist/findit/browser/404.html
+
+      - name: Subir artefacto
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/findit/browser
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
