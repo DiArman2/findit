@@ -37,6 +37,7 @@ describe('App (shell)', () => {
     auth.login('admin@espe.edu.ec', 'Demo2026*');
     await f.whenStable();
     expect(barra()).not.toContain('Publicar');
-    expect(barra()).toContain('Admin');
+    expect(barra()).toContain('Administración');
+    expect(barra()).not.toContain('Mi espacio');
   });
 });

@@ -10,6 +10,8 @@ interface Enlace {
   icono: NombreIcono;
   exacto?: boolean;
   avisos?: boolean;
+  /** Ancla dentro de la vista (Explorar): no se marca como activa, igual que en la cabecera. */
+  fragmento?: string;
 }
 
 /** Navegación principal en móvil. */
@@ -18,10 +20,11 @@ interface Enlace {
   imports: [RouterLink, RouterLinkActive, Icon],
   template: `
     <nav aria-label="Navegación móvil">
-      @for (e of enlaces(); track e.ruta) {
+      @for (e of enlaces(); track e.texto) {
         <a
           [routerLink]="e.ruta"
-          routerLinkActive="activo"
+          [fragment]="e.fragmento"
+          [routerLinkActive]="e.fragmento ? [] : 'activo'"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: !!e.exacto }"
         >
@@ -49,8 +52,13 @@ export class BarraInferior {
     if (!this.auth.autenticado()) {
       return [inicio, publicar, { texto: 'Entrar', ruta: '/login', icono: 'entrar' }];
     }
+    // Misma regla que la cabecera: la administración no publica ni tiene "Mi espacio" en la navegación
     return this.auth.esAdmin()
-      ? [inicio, { texto: 'Admin', ruta: '/admin', icono: 'escudo' }, espacio]
+      ? [
+          inicio,
+          { texto: 'Explorar', ruta: '/', fragmento: 'explorar', icono: 'buscar' },
+          { texto: 'Administración', ruta: '/admin', icono: 'escudo' },
+        ]
       : [inicio, publicar, espacio];
   });
 }

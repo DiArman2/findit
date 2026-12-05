@@ -1,9 +1,25 @@
+// Cabecera fija: blanco translúcido con desenfoque; la sombra aparece al desplazarse.
+:host {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  display: block;
+  border-bottom: var(--fi-borde-superficie);
+  background: var(--fi-cabecera-fondo);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  transition: box-shadow var(--fi-trans);
+}
+
+:host(.desplazada) { box-shadow: var(--fi-cabecera-sombra); }
+
 .barra {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 1rem;
-  padding-block: 0.75rem;
+  min-height: var(--fi-alto-cabecera);
+  padding-block: 0.5rem;
 }
 
 .marca { display: flex; justify-self: start; border-radius: 12px; text-decoration: none; }
@@ -37,8 +53,130 @@ nav a {
   text-align: center;
 }
 
-.lado { display: flex; align-items: center; justify-self: end; gap: 0.5rem; }
+.lado { display: flex; align-items: center; justify-self: end; gap: 0.5rem; min-width: 0; }
 .principal { white-space: nowrap; }
+
+// ---------- Campana de avisos ----------
+.campana {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: var(--fi-borde-superficie);
+  border-radius: 50%;
+  background: var(--fi-superficie);
+  color: var(--fi-tinta);
+  transition: background-color var(--fi-trans), border-color var(--fi-trans);
+
+  &:hover { border-color: var(--fi-borde-control); background: var(--fi-superficie-2); }
+}
+
+// El número va en texto (9:1 sobre el acento); el contorno bosque separa el globo del botón
+.globo {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  min-width: 1.25rem;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--fi-bosque);
+  border-radius: var(--fi-radio-pill);
+  background: var(--fi-acento);
+  color: var(--fi-bosque);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+// ---------- Chip de la cuenta ----------
+.cuenta { position: relative; min-width: 0; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border: var(--fi-borde-superficie);
+  border-radius: var(--fi-radio-pill);
+  background: var(--fi-superficie);
+  color: var(--fi-tinta);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--fi-trans), border-color var(--fi-trans);
+
+  &:hover, &[aria-expanded='true'] { border-color: var(--fi-borde-control); background: var(--fi-superficie-2); }
+}
+
+.inicial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--fi-bosque);
+  color: var(--fi-sobre-bosque);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.nombre {
+  max-width: 11ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flecha { flex: none; color: var(--fi-suave); transition: transform var(--fi-trans); }
+.chip[aria-expanded='true'] .flecha { transform: rotate(180deg); }
+
+// ---------- Menú ----------
+.menu {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  gap: 0.125rem;
+  min-width: 14rem;
+  padding: 0.375rem;
+  border: var(--fi-borde-superficie);
+  border-radius: var(--fi-radio-sm);
+  background: var(--fi-superficie);
+  box-shadow: var(--fi-sombra);
+
+  &[hidden] { display: none; }
+
+  :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 0;
+    border-radius: var(--fi-radio-control);
+    background: none;
+    font-size: 0.9375rem;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover, &:focus { background: var(--fi-superficie-2); }
+    &:focus-visible { outline-offset: -3px; }
+  }
+
+  app-icon { color: var(--fi-suave); }
+  .contador { margin-left: auto; }
+}
+
+.separador { height: 1px; margin: 0.25rem 0.5rem; background: var(--fi-linea); }
 
 @media (max-width: 900px) {
   .barra { gap: 0.5rem; }
@@ -48,4 +186,15 @@ nav a {
 @media (max-width: 767px) {
   .barra { grid-template-columns: 1fr auto; }
   nav { display: none; }
+
+  // Solo el círculo con la inicial: el nombre queda para lectores de pantalla
+  .chip { padding: 0.25rem; border-color: transparent; background: none; }
+  .nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .flecha { display: none; }
 }

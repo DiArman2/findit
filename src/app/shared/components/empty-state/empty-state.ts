@@ -23,8 +23,10 @@ import { Icon, NombreIcono } from '../icon/icon';
       justify-items: center;
       gap: 0.75rem;
       padding: clamp(2rem, 6vw, 4rem) 1.25rem;
+      border: var(--fi-borde-superficie);
       border-radius: var(--fi-radio);
       background: var(--fi-superficie);
+      box-shadow: var(--fi-elevacion);
       text-align: center;
     }
     .icono { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--fi-acento-suave); color: var(--fi-bosque); }

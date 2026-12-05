@@ -8,8 +8,10 @@ article {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  border: var(--fi-borde-superficie);
   border-radius: var(--fi-radio);
   background: var(--fi-superficie);
+  box-shadow: var(--fi-elevacion);
   overflow-wrap: anywhere;
 }
 

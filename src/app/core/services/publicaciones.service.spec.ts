@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { NuevaPublicacion } from '../models/models';
+import { vi } from 'vitest';
+import { Notificacion, NuevaPublicacion } from '../models/models';
 import { AuthService } from './auth.service';
 import { CasosService } from './casos.service';
 import { NotificacionesService } from './notificaciones.service';
 import { PublicacionesService } from './publicaciones.service';
+import { StorageService } from './storage.service';
 
 const CLAVE = 'Demo2026*';
 const ANDREA = 'andrea.morales@espe.edu.ec';
@@ -142,5 +144,41 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
     entrar(ANDREA);
     pubs.marcarRecuperado(p.id);
     expect(pubs.obtener(p.id)?.estado).toBe('resuelta');
+  });
+
+  describe('aviso a la administración por cada publicación nueva', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    const avisosDe = (usuarioId: number) =>
+      TestBed.inject(StorageService)
+        .leer<Notificacion[]>('notificaciones', [])
+        .filter((n) => n.usuarioId === usuarioId && n.mensaje.startsWith('Nueva publicación'));
+
+    it('avisa a cada administrador con el título, el tipo y el enlace a Moderación', () => {
+      // Una segunda cuenta de administración (id 4) para comprobar que avisa a todas
+      vi.spyOn(auth, 'idsAdministradores').mockReturnValue([1, 4]);
+      entrar(ANDREA);
+      pubs.crear(hallazgo({ titulo: 'Termo metálico verde' }));
+      for (const id of [1, 4]) {
+        const avisos = avisosDe(id);
+        expect(avisos).toHaveLength(1);
+        expect(avisos[0]).toMatchObject({
+          tipo: 'sistema',
+          mensaje: 'Nueva publicación: "Termo metálico verde" (encontrado)',
+          enlace: '/admin?tab=moderacion',
+          leida: false,
+        });
+      }
+    });
+
+    it('quien publica no recibe ese aviso, aunque figure entre los administradores', () => {
+      entrar(ANDREA);
+      const andrea = auth.usuarioActual()!.id;
+      vi.spyOn(auth, 'idsAdministradores').mockReturnValue([1, andrea]);
+      pubs.crear(perdido());
+      expect(avisosDe(andrea)).toHaveLength(0);
+      expect(avisosDe(1)).toHaveLength(1);
+      expect(TestBed.inject(NotificacionesService).mias().some((n) => n.mensaje.startsWith('Nueva publicación'))).toBe(false);
+    });
   });
 });

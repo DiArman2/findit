@@ -7,6 +7,14 @@ import { CoincidenciasService } from './coincidencias.service';
 import { NotificacionesService } from './notificaciones.service';
 import { ahoraISO, siguienteId, StorageService } from './storage.service';
 
+/** Destino del aviso que recibe la administración por cada publicación nueva. */
+export const ENLACE_MODERACION = '/admin?tab=moderacion';
+
+/** Texto de ese aviso. Moderación lo usa también para reconocer las publicaciones aún no revisadas. */
+export function mensajeNuevaPublicacion(p: Pick<Publicacion, 'titulo' | 'tipo'>): string {
+  return `Nueva publicación: "${p.titulo}" (${p.tipo})`;
+}
+
 /**
  * Publicaciones (RF01, RF02, RF03, RF06, RF07, RF10) y moderación (CU12).
  *
@@ -81,6 +89,11 @@ export class PublicacionesService {
     };
     this.persistir([...this.lista(), nueva]);
     this.coincidencias.sincronizar(nueva, this.lista());
+    // Moderación posterior: la administración se entera de cada publicación nueva
+    const mensaje = mensajeNuevaPublicacion(nueva);
+    for (const adminId of this.auth.idsAdministradores()) {
+      if (adminId !== u.id) this.notificaciones.notificar(adminId, 'sistema', mensaje, ENLACE_MODERACION);
+    }
     return nueva;
   }
 

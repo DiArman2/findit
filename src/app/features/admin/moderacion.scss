@@ -25,7 +25,19 @@ li {
 }
 
 .texto { display: grid; gap: 0.375rem; overflow-wrap: anywhere; }
-.badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+
+// Publicación con el aviso aún sin leer
+.nueva {
+  padding: 0.1875rem 0.75rem;
+  border-radius: var(--fi-radio-pill);
+  background: var(--fi-bosque);
+  color: var(--fi-sobre-bosque);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 h4 { margin: 0; color: var(--fi-tinta); font-size: 1.1875rem; font-weight: 450; letter-spacing: -0.015em; }
 h4 a { text-underline-offset: 3px; }
 h4 a:not(:hover) { text-decoration-color: var(--fi-borde-control); }

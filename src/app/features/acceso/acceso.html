@@ -1,102 +1,104 @@
-<div class="marco acceso">
-  <section class="tarjeta tarjeta--bosque lado">
-    <p class="etiqueta">Cuenta</p>
-    @if (esRegistro()) {
-      <h1>Crea tu cuenta <span class="gris">y empieza a ayudar</span></h1>
-    } @else {
-      <h1>Qué bueno <span class="gris">verte de nuevo</span></h1>
-    }
-    <ul>
-      <li><app-icon nombre="mas" /> Publica al instante lo que perdiste o encontraste.</li>
-      <li><app-icon nombre="coincidencia" /> Recibe avisos cuando algo se parezca a lo tuyo.</li>
-      <li><app-icon nombre="candado" /> Tu contacto solo se muestra si un reclamo es aceptado.</li>
-    </ul>
-  </section>
+<div class="marco">
+  <div class="portada acceso">
+    <section class="tarjeta tarjeta--bosque lado">
+      <p class="etiqueta">Cuenta</p>
+      @if (esRegistro()) {
+        <h1>Crea tu cuenta <span class="gris">y empieza a ayudar</span></h1>
+      } @else {
+        <h1>Qué bueno <span class="gris">verte de nuevo</span></h1>
+      }
+      <ul>
+        <li><app-icon nombre="mas" /> Publica al instante lo que perdiste o encontraste.</li>
+        <li><app-icon nombre="coincidencia" /> Recibe avisos cuando algo se parezca a lo tuyo.</li>
+        <li><app-icon nombre="candado" /> Tu contacto solo se muestra si un reclamo es aceptado.</li>
+      </ul>
+    </section>
 
-  <section class="panel">
-    <nav class="alternar" aria-label="Tipo de acceso">
-      <a routerLink="/login" queryParamsHandling="preserve" [class.activo]="!esRegistro()" [attr.aria-current]="esRegistro() ? null : 'page'">Iniciar sesión</a>
-      <a routerLink="/registro" queryParamsHandling="preserve" [class.activo]="esRegistro()" [attr.aria-current]="esRegistro() ? 'page' : null">Crear cuenta</a>
-    </nav>
+    <section class="panel">
+      <nav class="alternar" aria-label="Tipo de acceso">
+        <a routerLink="/login" queryParamsHandling="preserve" [class.activo]="!esRegistro()" [attr.aria-current]="esRegistro() ? null : 'page'">Iniciar sesión</a>
+        <a routerLink="/registro" queryParamsHandling="preserve" [class.activo]="esRegistro()" [attr.aria-current]="esRegistro() ? 'page' : null">Crear cuenta</a>
+      </nav>
 
-    @if (volver()) {
-      <p class="nota"><app-icon nombre="info" [tam]="18" /> {{ esRegistro() ? 'Crea tu cuenta' : 'Inicia sesión' }} para continuar.</p>
-    }
+      @if (volver()) {
+        <p class="nota"><app-icon nombre="info" [tam]="18" /> {{ esRegistro() ? 'Crea tu cuenta' : 'Inicia sesión' }} para continuar.</p>
+      }
 
-    @if (esRegistro()) {
-      @let c = formRegistro.controls;
-      <form [formGroup]="formRegistro" (ngSubmit)="registrar()" novalidate>
-        <div class="campo">
-          <label for="nombre">Nombre y apellido</label>
-          <input id="nombre" class="control" formControlName="nombre" autocomplete="name" [attr.aria-invalid]="c.nombre.touched && c.nombre.invalid" aria-describedby="nombre-error" />
-          <app-field-error id="nombre-error" [errores]="c.nombre.errors" [visible]="c.nombre.touched" />
-        </div>
-        <div class="campo">
-          <label for="correo">Correo institucional</label>
-          <input id="correo" class="control" type="email" formControlName="correo" autocomplete="email" placeholder="nombre@espe.edu.ec" [attr.aria-invalid]="c.correo.touched && c.correo.invalid" aria-describedby="correo-error" />
-          <app-field-error id="correo-error" [errores]="c.correo.errors" [visible]="c.correo.touched" />
-        </div>
-        <div class="campo">
-          <label for="telefono">Teléfono <span class="ayuda">(opcional)</span></label>
-          <input id="telefono" class="control" type="tel" inputmode="numeric" formControlName="telefono" autocomplete="tel-national" [attr.aria-invalid]="c.telefono.touched && c.telefono.invalid" aria-describedby="telefono-ayuda telefono-error" />
-          <span class="ayuda" id="telefono-ayuda">10 dígitos, por ejemplo 0991234567. Solo lo ve la otra parte de un reclamo aceptado.</span>
-          <app-field-error id="telefono-error" [errores]="c.telefono.errors" [visible]="c.telefono.touched" />
-        </div>
-        <div class="campo">
-          <label for="clave">Contraseña</label>
-          <div class="clave">
-            <input id="clave" class="control" [type]="verClave() ? 'text' : 'password'" formControlName="clave" autocomplete="new-password" [attr.aria-invalid]="c.clave.touched && c.clave.invalid" aria-describedby="clave-ayuda clave-error" />
-            <button type="button" [attr.aria-pressed]="verClave()" aria-label="Mostrar contraseña" (click)="verClave.set(!verClave())"><app-icon nombre="ojo" /></button>
+      @if (esRegistro()) {
+        @let c = formRegistro.controls;
+        <form [formGroup]="formRegistro" (ngSubmit)="registrar()" novalidate>
+          <div class="campo">
+            <label for="nombre">Nombre y apellido</label>
+            <input id="nombre" class="control" formControlName="nombre" autocomplete="name" [attr.aria-invalid]="c.nombre.touched && c.nombre.invalid" aria-describedby="nombre-error" />
+            <app-field-error id="nombre-error" [errores]="c.nombre.errors" [visible]="c.nombre.touched" />
           </div>
-          <span class="ayuda" id="clave-ayuda">Mínimo 8 caracteres, con una letra y un número.</span>
-          <app-field-error id="clave-error" [errores]="c.clave.errors" [visible]="c.clave.touched" />
-        </div>
-        <div class="campo">
-          <label for="confirmar">Repite la contraseña</label>
-          <input id="confirmar" class="control" [type]="verClave() ? 'text' : 'password'" formControlName="confirmar" autocomplete="new-password" [attr.aria-invalid]="c.confirmar.touched && (c.confirmar.invalid || formRegistro.hasError('noCoinciden'))" aria-describedby="confirmar-error" />
-          <app-field-error id="confirmar-error" [errores]="c.confirmar.errors ?? formRegistro.errors" [visible]="c.confirmar.touched" />
-        </div>
-        <app-field-error role="alert" [texto]="error()" />
-        <button class="btn btn--bosque btn--grande" type="submit">
-          Crear cuenta <span class="btn__flecha"><app-icon nombre="derecha" /></span>
-        </button>
-      </form>
-    } @else {
-      @let c = formLogin.controls;
-      <form [formGroup]="formLogin" (ngSubmit)="entrar()" novalidate>
-        <div class="campo">
-          <label for="correo">Correo institucional</label>
-          <input id="correo" class="control" type="email" formControlName="correo" autocomplete="username" placeholder="nombre@espe.edu.ec" [attr.aria-invalid]="c.correo.touched && c.correo.invalid" aria-describedby="correo-error" />
-          <app-field-error id="correo-error" [errores]="c.correo.errors" [visible]="c.correo.touched" />
-        </div>
-        <div class="campo">
-          <label for="clave">Contraseña</label>
-          <div class="clave">
-            <input id="clave" class="control" [type]="verClave() ? 'text' : 'password'" formControlName="clave" autocomplete="current-password" [attr.aria-invalid]="c.clave.touched && c.clave.invalid" aria-describedby="clave-error" />
-            <button type="button" [attr.aria-pressed]="verClave()" aria-label="Mostrar contraseña" (click)="verClave.set(!verClave())"><app-icon nombre="ojo" /></button>
+          <div class="campo">
+            <label for="correo">Correo institucional</label>
+            <input id="correo" class="control" type="email" formControlName="correo" autocomplete="email" placeholder="nombre@espe.edu.ec" [attr.aria-invalid]="c.correo.touched && c.correo.invalid" aria-describedby="correo-error" />
+            <app-field-error id="correo-error" [errores]="c.correo.errors" [visible]="c.correo.touched" />
           </div>
-          <app-field-error id="clave-error" [errores]="c.clave.errors" [visible]="c.clave.touched" />
-        </div>
-        <app-field-error role="alert" [texto]="error()" />
-        <button class="btn btn--bosque btn--grande" type="submit">
-          Iniciar sesión <span class="btn__flecha"><app-icon nombre="derecha" /></span>
-        </button>
-      </form>
+          <div class="campo">
+            <label for="telefono">Teléfono <span class="ayuda">(opcional)</span></label>
+            <input id="telefono" class="control" type="tel" inputmode="numeric" formControlName="telefono" autocomplete="tel-national" [attr.aria-invalid]="c.telefono.touched && c.telefono.invalid" aria-describedby="telefono-ayuda telefono-error" />
+            <span class="ayuda" id="telefono-ayuda">10 dígitos, por ejemplo 0991234567. Solo lo ve la otra parte de un reclamo aceptado.</span>
+            <app-field-error id="telefono-error" [errores]="c.telefono.errors" [visible]="c.telefono.touched" />
+          </div>
+          <div class="campo">
+            <label for="clave">Contraseña</label>
+            <div class="clave">
+              <input id="clave" class="control" [type]="verClave() ? 'text' : 'password'" formControlName="clave" autocomplete="new-password" [attr.aria-invalid]="c.clave.touched && c.clave.invalid" aria-describedby="clave-ayuda clave-error" />
+              <button type="button" [attr.aria-pressed]="verClave()" aria-label="Mostrar contraseña" (click)="verClave.set(!verClave())"><app-icon nombre="ojo" /></button>
+            </div>
+            <span class="ayuda" id="clave-ayuda">Mínimo 8 caracteres, con una letra y un número.</span>
+            <app-field-error id="clave-error" [errores]="c.clave.errors" [visible]="c.clave.touched" />
+          </div>
+          <div class="campo">
+            <label for="confirmar">Repite la contraseña</label>
+            <input id="confirmar" class="control" [type]="verClave() ? 'text' : 'password'" formControlName="confirmar" autocomplete="new-password" [attr.aria-invalid]="c.confirmar.touched && (c.confirmar.invalid || formRegistro.hasError('noCoinciden'))" aria-describedby="confirmar-error" />
+            <app-field-error id="confirmar-error" [errores]="c.confirmar.errors ?? formRegistro.errors" [visible]="c.confirmar.touched" />
+          </div>
+          <app-field-error role="alert" [texto]="error()" />
+          <button class="btn btn--bosque btn--grande" type="submit">
+            Crear cuenta <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+          </button>
+        </form>
+      } @else {
+        @let c = formLogin.controls;
+        <form [formGroup]="formLogin" (ngSubmit)="entrar()" novalidate>
+          <div class="campo">
+            <label for="correo">Correo institucional</label>
+            <input id="correo" class="control" type="email" formControlName="correo" autocomplete="username" placeholder="nombre@espe.edu.ec" [attr.aria-invalid]="c.correo.touched && c.correo.invalid" aria-describedby="correo-error" />
+            <app-field-error id="correo-error" [errores]="c.correo.errors" [visible]="c.correo.touched" />
+          </div>
+          <div class="campo">
+            <label for="clave">Contraseña</label>
+            <div class="clave">
+              <input id="clave" class="control" [type]="verClave() ? 'text' : 'password'" formControlName="clave" autocomplete="current-password" [attr.aria-invalid]="c.clave.touched && c.clave.invalid" aria-describedby="clave-error" />
+              <button type="button" [attr.aria-pressed]="verClave()" aria-label="Mostrar contraseña" (click)="verClave.set(!verClave())"><app-icon nombre="ojo" /></button>
+            </div>
+            <app-field-error id="clave-error" [errores]="c.clave.errors" [visible]="c.clave.touched" />
+          </div>
+          <app-field-error role="alert" [texto]="error()" />
+          <button class="btn btn--bosque btn--grande" type="submit">
+            Iniciar sesión <span class="btn__flecha"><app-icon nombre="derecha" /></span>
+          </button>
+        </form>
 
-      <details>
-        <summary>Cuentas de demostración <app-icon nombre="abajo" [tam]="18" /></summary>
-        <p class="ayuda">Todas usan la contraseña <strong>{{ auth.claveDemo }}</strong>. Elige una para completar el formulario.</p>
-        <ul>
-          @for (u of auth.cuentasDemo; track u.correo) {
-            <li>
-              <button type="button" (click)="usarCuenta(u.correo)">
-                <span>{{ u.nombre }}<small>{{ u.correo }}</small></span>
-                <span class="ayuda">{{ u.rol === 'admin' ? 'Administrador' : 'Usuario' }}</span>
-              </button>
-            </li>
-          }
-        </ul>
-      </details>
-    }
-  </section>
+        <details>
+          <summary>Cuentas de demostración <app-icon nombre="abajo" [tam]="18" /></summary>
+          <p class="ayuda">Todas usan la contraseña <strong>{{ auth.claveDemo }}</strong>. Elige una para completar el formulario.</p>
+          <ul>
+            @for (u of auth.cuentasDemo; track u.correo) {
+              <li>
+                <button type="button" (click)="usarCuenta(u.correo)">
+                  <span>{{ u.nombre }}<small>{{ u.correo }}</small></span>
+                  <span class="ayuda">{{ u.rol === 'admin' ? 'Administrador' : 'Usuario' }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </section>
+  </div>
 </div>

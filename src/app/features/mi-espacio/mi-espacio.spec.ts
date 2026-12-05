@@ -261,6 +261,8 @@ describe('Mi espacio', () => {
     expect(activa((await abrir('carlos.vera')).el)).toBe('tab-recibidos');
     const admin = await abrir('admin', 'publicaciones');
     expect([...admin.el.querySelectorAll('[role=tab]')].map((t) => t.id)).toEqual(['tab-avisos', 'tab-perfil']);
+    admin.f.destroy();
+    expect(activa((await abrir('admin')).el)).toBe('tab-avisos');
   });
 
   it('muestra un estado vacío en cada pestaña sin datos', async () => {

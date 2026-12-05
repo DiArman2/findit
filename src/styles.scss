@@ -14,16 +14,17 @@
   color-scheme: light;
 
   // Color
-  --fi-fondo: #f7f8f6;
+  --fi-fondo: #eef1ec; // más tintado que las superficies blancas
   --fi-superficie: #ffffff;
   --fi-superficie-2: #edf0ec;
   --fi-texto: #141a16;
   --fi-tinta: #1b3325; // titulares
   --fi-suave: #5b645e; // AA también sobre el cielo
-  --fi-gris: #6a716c; // segunda mitad de los titulares (AA sobre el fondo)
+  --fi-gris: #636a65; // segunda mitad de los titulares (4.9:1 sobre el fondo)
   --fi-linea: #dde2dc;
   --fi-borde-control: #838d86; // 3:1 sobre blanco
   --fi-cielo: #cfe4f6;
+  --fi-cielo-2: #dcecf8;
   --fi-bosque: #1f3d2b;
   --fi-bosque-2: #2b5239;
   --fi-sobre-bosque: #eef4ea;
@@ -50,6 +51,14 @@
   --fi-seccion: clamp(3rem, 8vw, 6rem);
   --fi-sombra: 0 8px 28px rgb(20 26 22 / 8%);
 
+  // Superficies elevadas (paneles, tarjetas) y cabecera fija
+  --fi-borde-superficie: 1px solid var(--fi-linea);
+  --fi-elevacion: 0 1px 2px rgb(20 26 22 / 4%), 0 4px 14px rgb(20 26 22 / 4%);
+  --fi-cabecera-fondo: rgb(255 255 255 / 82%);
+  --fi-cabecera-sombra: 0 6px 20px rgb(20 26 22 / 7%);
+  --fi-alto-cabecera: 4.25rem;
+  --fi-degradado-cielo: linear-gradient(100deg, var(--fi-cielo), transparent 75%), linear-gradient(var(--fi-cielo-2), var(--fi-superficie) 70%);
+
   // Tipografía y movimiento
   --fi-fuente: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fi-h1: clamp(2.375rem, 5.5vw, 4rem);
@@ -58,7 +67,8 @@
   --fi-trans: 180ms ease;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+// La cabecera es fija: lo enfocado o enlazado no debe quedar debajo de ella
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--fi-alto-cabecera) + 1rem); }
 
 // En móvil, lo enfocado no debe quedar debajo de la barra inferior
 @media (max-width: 767px) {
@@ -105,8 +115,20 @@ main > :not(router-outlet) { display: block; }
 
 .panel {
   padding: clamp(1.5rem, 4vw, 3rem);
+  border: var(--fi-borde-superficie);
   border-radius: var(--fi-radio);
   background: var(--fi-superficie);
+  box-shadow: var(--fi-elevacion);
+}
+
+// Encabezado de las vistas internas: el mismo cielo del Inicio detrás del título
+.portada {
+  border: 0;
+  border-radius: var(--fi-radio);
+  background: var(--fi-degradado-cielo);
+  box-shadow: none;
+
+  .gris { color: var(--fi-suave); }
 }
 
 // Hero: panel de cielo con la ilustración al pie
@@ -115,7 +137,7 @@ main > :not(router-outlet) { display: block; }
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--fi-radio);
-  background: linear-gradient(100deg, var(--fi-cielo), transparent 75%), linear-gradient(#dcecf8, #fff 70%);
+  background: var(--fi-degradado-cielo);
 
   .gris { color: var(--fi-suave); }
   h1 { max-width: 16ch; }
@@ -193,8 +215,10 @@ main > :not(router-outlet) { display: block; }
 
 .tarjeta {
   padding: clamp(1.25rem, 3vw, 2rem);
+  border: var(--fi-borde-superficie);
   border-radius: var(--fi-radio);
   background: var(--fi-superficie);
+  box-shadow: var(--fi-elevacion);
 
   // En tarjetas, el contenido se apila y la ficha cae al pie
   display: flex;
@@ -204,7 +228,11 @@ main > :not(router-outlet) { display: block; }
 
   .campo, .ficha { width: 100%; }
 
-  &--bosque { --fi-foco: var(--fi-acento); background: var(--fi-bosque); color: var(--fi-sobre-bosque); }
+  &--bosque { --fi-foco: var(--fi-acento); border-color: transparent; background: var(--fi-bosque); color: var(--fi-sobre-bosque); }
   &--bosque :is(h1, h2, h3) { color: inherit; }
   &--bosque :is(.gris, .etiqueta, dt) { color: var(--fi-sobre-bosque-suave); }
 }
+
+// Una superficie dentro de otra se separa solo con el borde: no se apilan sombras.
+// La variable se hereda, así que también llega a los componentes con Shadow DOM.
+:is(.panel, .tarjeta, .portada) > * { --fi-elevacion: none; }

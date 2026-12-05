@@ -15,7 +15,7 @@ import { inyectarReportes } from './reportes-datos';
   imports: [ConfirmDialog, Icon, Moderacion, Reportes, Tabs],
   template: `
     <div class="marco">
-      <header class="panel cabeza">
+      <header class="panel portada cabeza">
         <p class="etiqueta">Administración</p>
         <div class="cabeza__fila">
           <h1>Modera <span class="gris">y resuelve reportes</span></h1>

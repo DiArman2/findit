@@ -1,29 +1,31 @@
 @if (pub(); as p) {
   <div class="marco">
-    <button class="btn volver" type="button" (click)="volver()"><app-icon nombre="izquierda" [tam]="18" /> Volver</button>
+    <div class="portada encabezado">
+      <button class="btn btn--claro volver" type="button" (click)="volver()"><app-icon nombre="izquierda" [tam]="18" /> Volver</button>
 
-    <div class="ficha-objeto">
-      <div class="foto">
-        @if (p.imagen; as src) {
-          <img [src]="src" [alt]="p.textoAlt ?? ''" />
-        } @else {
-          <app-icon [nombre]="catalogos.categoria(p.categoriaId)?.icono ?? 'mochila'" [tam]="140" />
-        }
-      </div>
-      <article class="tarjeta" [class.tarjeta--bosque]="p.tipo === 'encontrado'">
-        <div class="badges">
-          <app-status-badge [valor]="p.tipo" />
-          <app-status-badge [valor]="p.estado" />
+      <div class="ficha-objeto">
+        <div class="foto">
+          @if (p.imagen; as src) {
+            <img [src]="src" [alt]="p.textoAlt ?? ''" />
+          } @else {
+            <app-icon [nombre]="catalogos.categoria(p.categoriaId)?.icono ?? 'mochila'" [tam]="140" />
+          }
         </div>
-        <h1>{{ p.titulo }}</h1>
-        <p class="texto">{{ p.descripcion }}</p>
-        <dl class="ficha">
-          <dt>Categoría</dt><dd>{{ catalogos.nombreCategoria(p.categoriaId) }}</dd>
-          <dt>Lugar</dt><dd>{{ catalogos.nombreLugar(p.lugarId) }}</dd>
-          <dt>Fecha</dt><dd>{{ p.fechaEvento | date: 'dd/MM/yyyy' }}</dd>
-          @if (p.lugarResguardo) { <dt>Queda en</dt><dd>{{ p.lugarResguardo }}</dd> }
-        </dl>
-      </article>
+        <article class="tarjeta" [class.tarjeta--bosque]="p.tipo === 'encontrado'">
+          <div class="badges">
+            <app-status-badge [valor]="p.tipo" />
+            <app-status-badge [valor]="p.estado" />
+          </div>
+          <h1>{{ p.titulo }}</h1>
+          <p class="texto">{{ p.descripcion }}</p>
+          <dl class="ficha">
+            <dt>Categoría</dt><dd>{{ catalogos.nombreCategoria(p.categoriaId) }}</dd>
+            <dt>Lugar</dt><dd>{{ catalogos.nombreLugar(p.lugarId) }}</dd>
+            <dt>Fecha</dt><dd>{{ p.fechaEvento | date: 'dd/MM/yyyy' }}</dd>
+            @if (p.lugarResguardo) { <dt>Queda en</dt><dd>{{ p.lugarResguardo }}</dd> }
+          </dl>
+        </article>
+      </div>
     </div>
   </div>
 

@@ -18,7 +18,7 @@ import { ReclamosRecibidos } from './reclamos-recibidos';
   imports: [Tabs, Avisos, MisCoincidencias, MisPublicaciones, MisReclamos, Perfil, ReclamosRecibidos],
   template: `
     <div class="marco">
-      <header class="panel cabeza">
+      <header class="panel portada cabeza">
         <p class="etiqueta">Mi espacio</p>
         <h1>Hola, {{ nombre() }}. <span class="gris">Todo lo tuyo, en un solo lugar</span></h1>
         <app-tabs etiqueta="Secciones de Mi espacio" [pestanas]="pestanas()" [activa]="activa()" (cambio)="cambiar($event)" />
@@ -84,8 +84,8 @@ export class MiEspacio {
   });
 
   /**
-   * Sin ?tab= (por ejemplo, desde un aviso) se abre donde hay reclamos pendientes. Se decide solo al
-   * entrar: resolver un pendiente no cambia de pestaña.
+   * Sin ?tab= (por ejemplo, desde un aviso) se abre donde hay reclamos pendientes, y la administración
+   * en Avisos. Se decide solo al entrar: resolver un pendiente no cambia de pestaña.
    */
   protected readonly activa = linkedSignal<string | undefined, string>({
     source: () => this.tab(),
@@ -93,6 +93,8 @@ export class MiEspacio {
       untracked(() => {
         const lista = this.pestanas();
         if (tab && lista.some((p) => p.id === tab)) return tab;
+        // La administración solo tiene avisos y perfil: entra directo a sus avisos
+        if (this.auth.esAdmin()) return 'avisos';
         const pendiente = ['recibidos', 'reclamos'].find((id) => lista.find((p) => p.id === id)?.contador);
         return pendiente ?? lista[0].id;
       }),

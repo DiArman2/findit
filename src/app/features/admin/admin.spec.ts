@@ -217,4 +217,30 @@ describe('Admin', () => {
       expect(el.querySelector('#respuesta')).toBeNull();
     }
   });
+
+  it('marca como "Nueva" la publicación con aviso sin leer y abre Moderación con ?tab=moderacion', async () => {
+    reportar(); // con un reporte pendiente, /admin sin ?tab= abriría Reportes
+    entrar('andrea.morales');
+    const p = TestBed.inject(PublicacionesService).crear({
+      tipo: 'perdido',
+      categoriaId: 5,
+      lugarId: 3,
+      titulo: 'Termo metálico verde',
+      descripcion: 'Termo metálico verde con una calcomanía de la ESPE en un costado.',
+      fechaEvento: '2026-12-01',
+    });
+    entrar('admin');
+    const { el, estable } = await abrir('/admin?tab=moderacion&q=termo');
+    expect(el.querySelector('[aria-selected=true]')!.id).toBe('tab-moderacion');
+    const fila = () => [...el.querySelectorAll('app-moderacion li')].find((li) => li.textContent!.includes(p.titulo))!;
+    const otras = () => [...el.querySelectorAll('app-moderacion li')].filter((li) => li !== fila());
+    expect(fila().querySelector('.nueva')?.textContent).toContain('Nueva');
+    expect(otras().every((li) => !li.querySelector('.nueva'))).toBe(true);
+
+    const avisos = TestBed.inject(NotificacionesService);
+    const aviso = avisos.mias().find((n) => n.enlace === '/admin?tab=moderacion')!;
+    avisos.marcarLeida(aviso.id);
+    await estable();
+    expect(fila().querySelector('.nueva')).toBeNull();
+  });
 });

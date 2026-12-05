@@ -16,8 +16,8 @@ import { PublicacionForm } from '../../shared/components/publicacion-form/public
   imports: [PublicacionForm, EmptyState, ConfirmDialog],
   host: { '(window:beforeunload)': 'alCerrarPestana($event)' },
   template: `
-    <div class="contenedor vista">
-      <header class="titular">
+    <div class="marco">
+      <header class="portada titular encabezado">
         <p class="etiqueta">{{ id() ? 'Editar' : 'Publicar' }}</p>
         @if (id()) {
           <h1>Ajusta <span class="gris">tu publicación</span></h1>
@@ -25,7 +25,9 @@ import { PublicacionForm } from '../../shared/components/publicacion-form/public
           <h1>Cuéntanos <span class="gris">qué pasó</span></h1>
         }
       </header>
+    </div>
 
+    <div class="contenedor vista">
       @if (bloqueo(); as b) {
         <app-empty-state icono="candado" [titulo]="b" textoAccion="Ir a Mi espacio" (accion)="ir('/mi-espacio')" />
       } @else {
@@ -43,7 +45,9 @@ import { PublicacionForm } from '../../shared/components/publicacion-form/public
     <app-confirm-dialog />
   `,
   styles: `
-    .vista { display: grid; gap: 2rem; max-width: 52rem; padding-block: clamp(2rem, 5vw, 3.5rem); }
+    .encabezado { padding: clamp(2.5rem, 6vw, 4.5rem) 1.25rem clamp(4.5rem, 9vw, 6.5rem); }
+    /* El asistente sube sobre el final del degradado, como una superficie elevada */
+    .vista { position: relative; max-width: 52rem; margin-top: clamp(-4rem, -7vw, -2.5rem); padding-bottom: clamp(2rem, 5vw, 3.5rem); }
     h1 { font-size: clamp(2.125rem, 5vw, 3.25rem); }
   `,
 })

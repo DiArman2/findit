@@ -1,3 +1,4 @@
+.encabezado { padding: var(--fi-hueco); }
 .volver { margin: 0.625rem 0.5rem 0.875rem; }
 
 .ficha-objeto {
@@ -11,6 +12,7 @@
   display: grid;
   place-items: center;
   min-height: clamp(15rem, 38vw, 27rem);
+  border: var(--fi-borde-superficie);
   overflow: hidden;
   border-radius: var(--fi-radio);
   background: linear-gradient(160deg, var(--fi-cielo), var(--fi-acento-suave));

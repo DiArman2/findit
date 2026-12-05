@@ -1,11 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Publicacion } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
 import { CasosService } from '../../core/services/casos.service';
 import { CatalogosService } from '../../core/services/catalogos.service';
-import { PublicacionesService } from '../../core/services/publicaciones.service';
+import { NotificacionesService } from '../../core/services/notificaciones.service';
+import {
+  ENLACE_MODERACION,
+  mensajeNuevaPublicacion,
+  PublicacionesService,
+} from '../../core/services/publicaciones.service';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { FilterBar } from '../../shared/components/filter-bar/filter-bar';
@@ -43,6 +48,9 @@ const POR_PAGINA = 6;
               <div class="badges">
                 <app-status-badge [valor]="p.tipo" />
                 <app-status-badge [valor]="p.estado" />
+                @if (nuevas().has(p.id)) {
+                  <span class="nueva">Nueva<span class="oculto-visual">, aún sin revisar</span></span>
+                }
               </div>
               <h4><a [routerLink]="['/objeto', p.id]">{{ p.titulo }}</a></h4>
               <p>{{ p.descripcion }}</p>
@@ -73,6 +81,7 @@ const POR_PAGINA = 6;
 export class Moderacion {
   private readonly pubs = inject(PublicacionesService);
   private readonly casos = inject(CasosService);
+  private readonly notificaciones = inject(NotificacionesService);
   protected readonly auth = inject(AuthService);
   protected readonly catalogos = inject(CatalogosService);
   private readonly ejecutar = inyectarEjecutor();
@@ -81,6 +90,23 @@ export class Moderacion {
   protected readonly filterBar = viewChild.required(FilterBar);
 
   protected readonly lista = inyectarListaFiltrada(this.pubs.todas, POR_PAGINA);
+
+  /**
+   * Publicaciones cuyo aviso de "Nueva publicación" sigue sin leer para esta administración.
+   * Cada aviso se asocia a la publicación más reciente con ese título y tipo creada antes que él.
+   */
+  protected readonly nuevas = computed(() => {
+    const ids = new Set<number>();
+    const pendientes = this.notificaciones.mias().filter((n) => !n.leida && n.enlace === ENLACE_MODERACION);
+    for (const n of pendientes) {
+      const pub = this.pubs
+        .todas()
+        .filter((p) => p.creadoEn <= n.creadoEn && mensajeNuevaPublicacion(p) === n.mensaje)
+        .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id - a.id)[0];
+      if (pub) ids.add(pub.id);
+    }
+    return ids;
+  });
 
   protected async retirar(p: Publicacion): Promise<void> {
     const reclamos = this.casos.tieneActivos(p.id) ? ' Sus reclamos en curso se cerrarán.' : '';
