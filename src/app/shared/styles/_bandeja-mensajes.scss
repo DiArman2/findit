@@ -1,0 +1,194 @@
+.bandeja {
+  display: grid;
+  grid-template-columns: clamp(16rem, 28%, 20rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.lista {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+
+  h3 {
+    margin: 0.25rem 0.5rem;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+}
+
+.lista__filas {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 34rem;
+  padding: 0.25rem;
+  overflow: auto;
+  list-style: none;
+}
+
+.fila {
+  display: grid;
+  gap: 0.1875rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--fi-radio-control);
+  background: var(--fi-superficie);
+  color: var(--fi-tinta);
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover { background: var(--fi-fondo); }
+  .estado { justify-self: start; margin-top: 0.25rem; }
+}
+
+.fila__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  overflow-wrap: anywhere;
+
+  time { color: var(--fi-suave); font-size: 0.75rem; white-space: nowrap; }
+}
+
+.fila__objeto,
+.fila__resumen {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila__objeto { color: var(--fi-bosque); font-weight: 550; }
+.fila__resumen { color: var(--fi-suave); }
+
+@media (min-width: 768px) {
+  .fila[aria-current='true'] {
+    border: var(--fi-borde-superficie);
+    background: var(--fi-acento-suave);
+  }
+}
+
+.hilo {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+.volver-lista { display: none; }
+
+.hilo__cabecera,
+.estados,
+.estado-caso,
+.hilo__gestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hilo__cabecera {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.hilo__identidad {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+
+  h3 { font-weight: 650; }
+}
+
+.objeto {
+  width: fit-content;
+  color: var(--fi-bosque);
+  font-size: 0.9375rem;
+  text-underline-offset: 0.18em;
+
+  app-icon { vertical-align: -0.2em; }
+}
+
+.estados { flex: 0 1 auto; }
+
+.estado,
+.estado-caso {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.estado {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--fi-radio-pill);
+  background: var(--fi-superficie-2);
+  color: var(--fi-suave);
+
+  &[data-estado='pendiente'] { background: var(--fi-aviso-fondo); color: var(--fi-aviso); }
+  &[data-estado='aceptado'], &[data-estado='resuelto'] { background: var(--fi-acento-suave); color: var(--fi-bosque); }
+}
+
+.conversacion {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  max-height: clamp(12rem, 44dvh, 30rem);
+  overflow: auto;
+  padding: clamp(0.625rem, 2vw, 1.25rem);
+  border: var(--fi-borde-superficie);
+  border-radius: var(--fi-radio-sm);
+  background: var(--fi-fondo);
+  list-style: none;
+}
+
+.burbuja {
+  justify-self: start;
+  max-width: min(38rem, 90%);
+  min-width: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.375rem 1rem 1rem;
+  background: var(--fi-info-fondo);
+
+  &--propia, &--iniciador {
+    justify-self: end;
+    border-radius: 1rem 0.375rem 1rem 1rem;
+    background: var(--fi-acento-suave);
+  }
+}
+
+.burbuja__datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+  margin-bottom: 0.25rem;
+  color: var(--fi-info);
+  font-size: 0.8125rem;
+
+  .burbuja--propia &, .burbuja--iniciador & { color: var(--fi-bosque); }
+  time { font-variant-numeric: tabular-nums; }
+}
+
+.contenido { white-space: pre-wrap; }
+@media (max-width: 767px) {
+  .bandeja { grid-template-columns: minmax(0, 1fr); }
+  .bandeja:not(.bandeja--abierta) .hilo,
+  .bandeja--abierta .lista { display: none; }
+
+  .volver-lista { display: inline-flex; justify-self: start; }
+  .lista__filas { max-height: none; }
+}
+
+.hilo__gestion {
+  padding-top: 0.75rem;
+  border-top: var(--fi-borde-superficie);
+
+  p { flex-basis: 100%; }
+}

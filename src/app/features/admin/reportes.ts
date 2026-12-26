@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, viewChild } from '@angular/core';
+import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Caso } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
@@ -20,46 +20,78 @@ import { FilaReporte, inyectarReportes } from './reportes-datos';
     @if (pendientes().length) {
       <ul class="lista">
         @for (f of pendientes(); track f.caso.id) {
-          <li class="panel caso">
+          <li class="panel caso" [id]="'caso-' + f.caso.id" tabindex="-1">
             <div class="datos">
               <p class="etiqueta">Reporte pendiente</p>
-              <h3><a [routerLink]="['/objeto', f.caso.publicacionId]">{{ f.pub?.titulo }}</a></h3>
+              <h3>
+                <a [routerLink]="['/objeto', f.caso.publicacionId]">{{ f.pub?.titulo }}</a>
+              </h3>
               <div class="caja reporte">
-                <span class="ayuda"><app-icon nombre="bandera" [tam]="16" /> {{ f.autor }} ({{ f.rol }}) · {{ f.caso.reporte!.fecha | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span class="ayuda"
+                  ><app-icon nombre="bandera" [tam]="16" /> {{ f.autor }} ({{ f.rol }}) ·
+                  {{ f.caso.reporte!.fecha | date: 'dd/MM/yyyy HH:mm' }}</span
+                >
                 {{ f.caso.reporte!.motivo }}
               </div>
               <p class="ayuda">Reclama: {{ f.reclama }} · Encontró: {{ f.encontro }}</p>
-              <div class="caja"><span class="ayuda">Pregunta</span> {{ f.pub?.preguntaVerificacion }}</div>
+              <div class="caja">
+                <span class="ayuda">Pregunta</span> {{ f.pub?.preguntaVerificacion }}
+              </div>
               <div class="cajas">
-                <div class="caja"><span class="ayuda">Respuesta de quien reclama</span> {{ f.caso.respuesta }}</div>
-                <div class="caja privada"><span class="ayuda"><app-icon nombre="candado" [tam]="16" /> Respuesta correcta (privada)</span> {{ f.correcta }}</div>
+                <div class="caja">
+                  <span class="ayuda">Respuesta de quien reclama</span> {{ f.caso.respuesta }}
+                </div>
+                <div class="caja privada">
+                  <span class="ayuda"
+                    ><app-icon nombre="candado" [tam]="16" /> Respuesta correcta (privada)</span
+                  >
+                  {{ f.correcta }}
+                </div>
               </div>
             </div>
             <div class="gestion">
               <app-caso-estado [caso]="f.caso" />
               <div class="acciones">
-                <button class="btn btn--bosque" type="button" [attr.aria-label]="'Resolver el reporte de ' + f.pub?.titulo" (click)="resolver(f.caso, f.pub!.titulo)"><app-icon nombre="escudo" [tam]="18" /> Resolver</button>
+                <button
+                  class="btn btn--bosque"
+                  type="button"
+                  [attr.aria-label]="'Resolver el reporte de ' + f.pub?.titulo"
+                  (click)="resolver(f.caso, f.pub!.titulo)"
+                >
+                  <app-icon nombre="escudo" [tam]="18" /> Resolver
+                </button>
               </div>
             </div>
           </li>
         }
       </ul>
     } @else {
-      <app-empty-state icono="escudo" titulo="No hay reportes pendientes" texto="Aquí aparecen los casos que reporta alguna de las partes." />
+      <app-empty-state
+        icono="escudo"
+        titulo="No hay reportes pendientes"
+        texto="Aquí aparecen los casos que reporta alguna de las partes."
+      />
     }
 
     @if (atendidos().length) {
-      <details class="panel">
-        <summary>Reportes resueltos ({{ atendidos().length }}) <app-icon nombre="abajo" [tam]="20" /></summary>
+      <details class="panel" [open]="atendidos().some(esCasoEnlazado)">
+        <summary>
+          Reportes resueltos ({{ atendidos().length }}) <app-icon nombre="abajo" [tam]="20" />
+        </summary>
         <ul class="lista">
           @for (f of atendidos(); track f.caso.id) {
-            <li class="caja resuelto">
+            <li class="caja resuelto" [id]="'caso-' + f.caso.id" tabindex="-1">
               <strong>{{ f.pub?.titulo ?? 'Publicación retirada o eliminada' }}</strong>
-              <span class="ayuda">{{ f.autor }} reportó el {{ f.caso.reporte!.fecha | date: 'dd/MM/yyyy HH:mm' }}: {{ f.caso.reporte!.motivo }}</span>
+              <span class="ayuda"
+                >{{ f.autor }} reportó el {{ f.caso.reporte!.fecha | date: 'dd/MM/yyyy HH:mm' }}:
+                {{ f.caso.reporte!.motivo }}</span
+              >
               @if (f.caso.reporte!.resolucion; as decision) {
                 <p><app-icon nombre="check" [tam]="18" /> Decisión: {{ decision }}</p>
               } @else {
-                <p><app-icon nombre="info" [tam]="18" /> Sin decisión: la publicación ya no existe.</p>
+                <p>
+                  <app-icon nombre="info" [tam]="18" /> Sin decisión: la publicación ya no existe.
+                </p>
               }
             </li>
           }
@@ -71,6 +103,7 @@ import { FilaReporte, inyectarReportes } from './reportes-datos';
   styleUrls: ['../../shared/styles/casos.scss', './reportes.scss'],
 })
 export class Reportes {
+  readonly caso = input<string>();
   private readonly auth = inject(AuthService);
   private readonly casos = inject(CasosService);
   private readonly pubs = inject(PublicacionesService);
@@ -80,6 +113,7 @@ export class Reportes {
 
   protected readonly pendientes = computed(() => this.datos.pendientes().map((f) => this.fila(f)));
   protected readonly atendidos = computed(() => this.datos.atendidos().map((f) => this.fila(f)));
+  protected readonly esCasoEnlazado = (f: FilaReporte) => f.caso.id === Number(this.caso());
 
   private fila(f: FilaReporte) {
     const porId = f.caso.reporte!.porId;
@@ -88,7 +122,7 @@ export class Reportes {
       autor: this.auth.nombreUsuario(porId),
       rol: porId === f.caso.reclamanteId ? 'quien reclama' : 'quien encontró',
       reclama: this.auth.nombreUsuario(f.caso.reclamanteId),
-      encontro: f.pub ? this.auth.nombreUsuario(f.pub.usuarioId) : '',
+      encontro: f.pub ? this.auth.nombreUsuario(this.casos.quienEncontro(f.caso)!) : '',
       correcta: this.pubs.respuestaPrivada(f.caso.publicacionId),
     };
   }
@@ -104,7 +138,10 @@ export class Reportes {
       motivo: { etiqueta: 'Decisión', minimo: 5 },
     });
     if (decision !== null) {
-      this.ejecutar(() => this.casos.resolverReporte(c.id, decision), 'Reporte resuelto. Avisamos a ambas partes.');
+      this.ejecutar(
+        () => this.casos.resolverReporte(c.id, decision),
+        'Reporte resuelto. Avisamos a ambas partes.',
+      );
     }
   }
 }

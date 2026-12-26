@@ -17,7 +17,18 @@ const CON_RECLAMOS = 'Hay reclamos en curso: no se puede editar, archivar ni eli
     @if (filas().length) {
       <ul class="cuadricula">
         @for (f of filas(); track f.pub.id) {
-          <li><app-item-card [pub]="f.pub" [mostrarEstado]="true" [acciones]="f.acciones" (accion)="actuar($event, f.pub)" /></li>
+          <li [id]="'publicacion-' + f.pub.id" tabindex="-1">
+            @if (f.pub.motivoModeracion) {
+              <p class="panel" role="status">Motivo: {{ f.pub.motivoModeracion }}</p>
+            }
+            <app-item-card
+              [pub]="f.pub"
+              [mostrarEstado]="true"
+              [modoGestion]="true"
+              [acciones]="f.acciones"
+              (accion)="actuar($event, f.pub)"
+            />
+          </li>
         }
       </ul>
     } @else {
@@ -30,6 +41,29 @@ const CON_RECLAMOS = 'Hay reclamos en curso: no se puede editar, archivar ni eli
       />
     }
     <app-confirm-dialog />
+  `,
+  styles: `
+    :host {
+      display: block;
+      max-width: var(--fi-ancho);
+      margin-inline: auto;
+      padding: clamp(0.75rem, 2vw, 1.5rem) clamp(0.375rem, 2vw, 1.25rem);
+    }
+
+    .cuadricula {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: clamp(0.625rem, 1.3vw, 1rem);
+      margin-top: 0;
+    }
+
+    .cuadricula > li {
+      display: flex;
+      flex-direction: column;
+      gap: var(--fi-hueco);
+      min-width: 0;
+    }
+
+    app-item-card { flex: 1; height: auto; }
   `,
 })
 export class MisPublicaciones {
@@ -48,10 +82,13 @@ export class MisPublicaciones {
   private accionesDe(p: Publicacion): AccionItem[] {
     const motivo = this.casos.tieneActivos(p.id) ? CON_RECLAMOS : undefined;
     const lista: AccionItem[] = [];
-    if (p.estado !== 'resuelta') lista.push({ id: 'editar', texto: 'Editar', icono: 'editar', motivo });
-    if (p.estado === 'activa') lista.push({ id: 'archivar', texto: 'Archivar', icono: 'archivar', motivo });
-    if (p.estado === 'archivada') lista.push({ id: 'reactivar', texto: 'Reactivar', icono: 'reactivar' });
-    if (p.tipo === 'perdido' && p.estado !== 'resuelta') {
+    if (p.estado !== 'resuelta' && p.estado !== 'retirada')
+      lista.push({ id: 'editar', texto: 'Editar', icono: 'editar', motivo });
+    if (p.estado === 'activa')
+      lista.push({ id: 'archivar', texto: 'Archivar', icono: 'archivar', motivo });
+    if (p.estado === 'archivada')
+      lista.push({ id: 'reactivar', texto: 'Reactivar', icono: 'reactivar' });
+    if (p.tipo === 'perdido' && (p.estado === 'activa' || p.estado === 'archivada')) {
       lista.push({ id: 'recuperado', texto: 'Ya lo recuperé', icono: 'check' });
     }
     lista.push({ id: 'eliminar', texto: 'Eliminar', icono: 'basura', peligro: true, motivo });
@@ -64,10 +101,13 @@ export class MisPublicaciones {
         this.ir(`/publicar/${p.id}/editar`);
         break;
       case 'archivar':
-        this.ejecutar(() => this.pubs.archivar(p.id), 'Publicación archivada. Ya no aparece en el explorador.');
+        this.ejecutar(
+          () => this.pubs.archivar(p.id),
+          'Publicación archivada. Ya no aparece en el explorador.',
+        );
         break;
       case 'reactivar':
-        this.ejecutar(() => this.pubs.reactivar(p.id), 'Publicación activa de nuevo.');
+        this.ejecutar(() => this.pubs.reactivar(p.id), 'Publicación enviada a revisión.');
         break;
       case 'recuperado': {
         const r = await this.dialogo().abrir({
@@ -75,7 +115,8 @@ export class MisPublicaciones {
           texto: `"${p.titulo}" quedará como resuelta y no podrás volver a activarla.`,
           confirmar: 'Sí, lo recuperé',
         });
-        if (r !== null) this.ejecutar(() => this.pubs.marcarRecuperado(p.id), '¡Qué bueno que lo recuperaste!');
+        if (r !== null)
+          this.ejecutar(() => this.pubs.marcarRecuperado(p.id), '¡Qué bueno que lo recuperaste!');
         break;
       }
       case 'eliminar': {

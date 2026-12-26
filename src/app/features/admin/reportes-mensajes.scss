@@ -1,0 +1,17 @@
+@use '../../shared/styles/bandeja-mensajes';
+
+:host {
+  display: block;
+  padding-block: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.motivo {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--fi-radio-control);
+  background: var(--fi-info-fondo);
+  color: var(--fi-info);
+
+  h4 { margin: 0; font-size: 0.875rem; }
+}

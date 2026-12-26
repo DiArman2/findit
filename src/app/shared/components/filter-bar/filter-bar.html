@@ -1,10 +1,12 @@
-<form [formGroup]="form" role="search" (submit)="$event.preventDefault()">
+<form [formGroup]="form" [attr.role]="mostrarBusqueda() ? 'search' : null" (submit)="$event.preventDefault()">
   <div class="principal">
-    <div class="buscar">
-      <label class="oculto-visual" for="q">Buscar publicaciones</label>
-      <app-icon nombre="buscar" />
-      <input id="q" class="control" type="search" formControlName="q" autocomplete="off" [placeholder]="placeholder()" />
-    </div>
+    @if (mostrarBusqueda()) {
+      <div class="buscar">
+        <label class="oculto-visual" for="q">Buscar publicaciones</label>
+        <app-icon nombre="buscar" />
+        <input id="q" class="control" type="search" formControlName="q" autocomplete="off" [placeholder]="placeholder()" />
+      </div>
+    }
 
     <fieldset class="tipos">
       <legend class="oculto-visual">Tipo de publicación</legend>
@@ -58,9 +60,9 @@
     [texto]="form.hasError('rangoInvalido') ? 'La fecha «desde» no puede ser posterior a «hasta».' : ''"
   />
 
-  @if (hayFiltros()) {
-    <button class="btn limpiar" type="button" (click)="limpiar()">
-      <app-icon nombre="cerrar" [tam]="16" /> Limpiar filtros
+  @if (mostrarRestablecer() && (hayFiltros() || (mostrarBusqueda() && hayConsulta()))) {
+    <button class="btn limpiar" type="button" (click)="mostrarBusqueda() ? limpiar() : quitarFiltros()">
+      <app-icon nombre="cerrar" [tam]="16" /> {{ mostrarBusqueda() ? 'Limpiar filtros' : 'Quitar filtros' }}
     </button>
   }
 </form>

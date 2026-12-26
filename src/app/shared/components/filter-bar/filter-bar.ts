@@ -25,6 +25,8 @@ export class FilterBar {
   /** Filtro vigente; permite restaurarlo desde fuera (por ejemplo, desde la URL). */
   readonly valor = input<FiltroPublicaciones>(FILTRO_VACIO);
   readonly placeholder = input('Busca por título o descripción');
+  readonly mostrarBusqueda = input(true);
+  readonly mostrarRestablecer = input(true);
   readonly cambio = output<FiltroPublicaciones>();
 
   protected readonly abierto = signal(false);
@@ -37,6 +39,8 @@ export class FilterBar {
     { ...FILTRO_VACIO },
     { validators: rangoFechas('desde', 'hasta') },
   );
+  /** Permite ubicar el mismo control de búsqueda fuera de la barra. */
+  readonly busqueda = this.form.controls.q;
 
   private readonly actual = toSignal(this.form.valueChanges, { initialValue: FILTRO_VACIO });
   /** Cuántos filtros del panel desplegable están activos. */
@@ -44,9 +48,8 @@ export class FilterBar {
     const v = this.actual();
     return [v.categoriaId, v.lugarId, v.desde, v.hasta].filter(Boolean).length;
   });
-  protected readonly hayFiltros = computed(
-    () => this.activos() > 0 || !!this.actual().q || !!this.actual().tipo,
-  );
+  readonly hayConsulta = computed(() => !!this.actual().q);
+  readonly hayFiltros = computed(() => this.activos() > 0 || !!this.actual().tipo);
 
   constructor() {
     let sincronizando = false;
@@ -65,5 +68,18 @@ export class FilterBar {
 
   limpiar(): void {
     this.form.reset({ ...FILTRO_VACIO });
+  }
+
+  quitarFiltros(): void {
+    this.form.reset({ ...FILTRO_VACIO, q: this.busqueda.value });
+  }
+
+  limpiarBusqueda(): void {
+    if (this.form.invalid) {
+      // Si hay un rango sin aplicar, conserva los filtros válidos del listado.
+      this.form.reset({ ...this.valor(), q: '' });
+    } else {
+      this.busqueda.reset();
+    }
   }
 }

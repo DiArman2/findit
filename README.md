@@ -36,19 +36,19 @@ Todas usan la contraseña `Demo2026*`. También aparecen en la pantalla de inici
 |---|---|---|
 | Visitante | Explorar, buscar, filtrar y ver el detalle de un objeto | Publicar o reclamar (se le pide iniciar sesión y luego regresa) |
 | Usuario (`@espe.edu.ec`) | Publicar, editar, archivar, reclamar, aceptar o rechazar reclamos de sus hallazgos, reportar | Reclamar lo suyo o reclamar dos veces el mismo objeto; editar o eliminar una publicación con reclamos en curso |
-| Administrador | Retirar publicaciones con motivo y resolver reportes | Publicar o reclamar |
+| Administrador | Aprobar o rechazar publicaciones, retirar con motivo, resolver reportes y consultar estadísticas | Publicar, contactar, reclamar, participar en entregas o editar publicaciones de usuarios |
 
 Los permisos se validan en los servicios, no solo en la interfaz.
 
 ## Flujo completo
 
-1. **Publicar.** Un asistente de 3 pasos publica una pérdida o un hallazgo. Sale activa al instante. Un
+1. **Publicar.** Un asistente de 3 pasos publica una pérdida o un hallazgo. Queda pendiente hasta la aprobación de la administración. Un
    hallazgo pide además dónde queda el objeto, una pregunta de verificación (pública) y su respuesta correcta
    (privada).
 2. **Coincidencias.** El motor compara pérdidas con hallazgos de la misma categoría en un rango de ±15 días:
    `0.35·categoría + 0.25·lugar + 0.20·fecha + 0.20·texto`. Desde 0.60 se sugiere y se avisa a ambas partes.
    Es solo una sugerencia, con porcentaje, desglose y comparación lado a lado.
-3. **Reclamar.** El dueño responde la pregunta de verificación. Nunca ve la respuesta correcta.
+3. **Contactar.** Cualquier usuario inicia un contacto privado desde una publicación activa. El autor responde, acepta o rechaza. Si acepta, se crea un caso abierto y el dueño aporta detalles para verificarlo. Nunca ve la respuesta correcta.
 4. **Verificar.** Quien encontró compara ambas respuestas, con una pista de parecido, y acepta o rechaza. Al
    aceptar, cada parte ve el contacto de la otra.
 5. **Entregar.** Quien encontró marca «entregado» y el dueño confirma que lo recibió. El caso se cierra y las
@@ -125,8 +125,7 @@ aplicación lo avisa.
 
 ## Decisiones que difieren del informe del primer parcial
 
-1. **Publicar sin aprobación previa.** Una publicación sale activa al instante. La administración modera
-   después: puede retirar contenido no apto o sensible indicando el motivo, que recibe el autor.
+1. **Aprobación previa.** Las publicaciones nuevas, editadas o reactivadas quedan pendientes. La administración aprueba, rechaza con motivo o retira contenido activo; el autor recibe el resultado.
 2. **Verificación por pregunta y respuesta.** La hace quien encontró el objeto, no la administración: compara la
    respuesta de quien reclama con la correcta y decide.
 3. **Parecido mínimo de texto en el motor de coincidencias.** Categoría y lugar iguales ya suman el umbral
@@ -152,3 +151,11 @@ publica en GitHub Pages los *push* a `main`. Pasos, una sola vez:
 
 La ruta base es el nombre del repositorio. `index.html` se copia a `404.html` para que los enlaces directos,
 como `/objeto/2`, abran la aplicación.
+
+### Contactos y moderación
+
+Los usuarios pueden iniciar un contacto privado desde cualquier publicación activa, perdida o encontrada. Publicar un hallazgo es opcional. La solicitud expresa la aceptación del emisor; el autor puede responder, aceptar o rechazar en Mi espacio → Mensajes. Al aceptar se crea un caso abierto de verificación con dueño y responsable del hallazgo explícitos. El dueño aporta detalles; quien encontró verifica, acepta y marca la entrega; el dueño confirma la recepción. Los datos personales se revelan solo a las dos partes después de verificar y aceptar el caso.
+
+La administración revisa publicaciones, retira contenido con motivo, resuelve reportes de casos y mensajes y consulta estadísticas básicas. Solo accede a conversaciones reportadas y no participa en las entregas ni edita contenido de otros usuarios. Categorías y lugares siguen siendo catálogos fijos.
+
+El prototipo conserva los datos en localStorage: los permisos y la privacidad se aplican en los servicios y las vistas del navegador. Una versión de producción debe validar estos permisos y filtrar los datos privados en una API autenticada.

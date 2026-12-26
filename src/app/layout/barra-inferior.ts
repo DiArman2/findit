@@ -47,18 +47,19 @@ export class BarraInferior {
 
   protected readonly enlaces = computed<Enlace[]>(() => {
     const inicio: Enlace = { texto: 'Inicio', ruta: '/', icono: 'inicio', exacto: true };
+    const explorar: Enlace = { texto: 'Explorar', ruta: '/', fragmento: 'explorar', icono: 'buscar' };
     const publicar: Enlace = { texto: 'Publicar', ruta: '/publicar', icono: 'mas' };
     const espacio: Enlace = { texto: 'Mi espacio', ruta: '/mi-espacio', icono: 'usuario', avisos: true };
     if (!this.auth.autenticado()) {
-      return [inicio, publicar, { texto: 'Entrar', ruta: '/login', icono: 'entrar' }];
+      return [inicio, explorar, publicar, { texto: 'Entrar', ruta: '/login', icono: 'entrar' }];
     }
     // Misma regla que la cabecera: la administración no publica ni tiene "Mi espacio" en la navegación
     return this.auth.esAdmin()
       ? [
           inicio,
-          { texto: 'Explorar', ruta: '/', fragmento: 'explorar', icono: 'buscar' },
+          explorar,
           { texto: 'Administración', ruta: '/admin', icono: 'escudo' },
         ]
-      : [inicio, publicar, espacio];
+      : [inicio, explorar, publicar, espacio];
   });
 }

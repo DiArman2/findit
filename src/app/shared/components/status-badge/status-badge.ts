@@ -22,6 +22,9 @@ const ETIQUETAS: Record<ValorBadge, string> = {
 const TONOS: Record<ValorBadge, 'verde' | 'cielo' | 'aviso' | 'error' | 'neutro'> = {
   perdido: 'aviso',
   encontrado: 'verde',
+  pendiente: 'aviso',
+  rechazada: 'error',
+  retirada: 'error',
   activa: 'verde',
   archivada: 'neutro',
   resuelta: 'cielo',
@@ -40,11 +43,13 @@ const TONOS: Record<ValorBadge, 'verde' | 'cielo' | 'aviso' | 'error' | 'neutro'
 @Component({
   selector: 'app-status-badge',
   encapsulation: ViewEncapsulation.ShadowDom,
-  template: `<span [class]="tono()">{{ texto() }}</span>`,
+  template: `<span part="etiqueta" [class]="tono()">{{ texto() }}</span>`,
   styles: `
     @use 'controles';
 
-    :host { display: inline-flex; }
+    :host {
+      display: inline-flex;
+    }
 
     span {
       padding: 0.1875rem 0.75rem;
@@ -55,11 +60,26 @@ const TONOS: Record<ValorBadge, 'verde' | 'cielo' | 'aviso' | 'error' | 'neutro'
       white-space: nowrap;
     }
 
-    .verde { background: var(--fi-acento); color: var(--fi-bosque); }
-    .cielo { background: var(--fi-info-fondo); color: var(--fi-info); }
-    .aviso { background: var(--fi-aviso-fondo); color: var(--fi-aviso); }
-    .error { background: var(--fi-error-fondo); color: var(--fi-error); }
-    .neutro { background: var(--fi-superficie-2); color: var(--fi-suave); }
+    .verde {
+      background: var(--fi-acento);
+      color: var(--fi-bosque);
+    }
+    .cielo {
+      background: var(--fi-info-fondo);
+      color: var(--fi-info);
+    }
+    .aviso {
+      background: var(--fi-aviso-fondo);
+      color: var(--fi-aviso);
+    }
+    .error {
+      background: var(--fi-error-fondo);
+      color: var(--fi-error);
+    }
+    .neutro {
+      background: var(--fi-superficie-2);
+      color: var(--fi-suave);
+    }
   `,
 })
 export class StatusBadge {

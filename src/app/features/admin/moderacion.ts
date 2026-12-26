@@ -1,16 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Publicacion } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
 import { CasosService } from '../../core/services/casos.service';
 import { CatalogosService } from '../../core/services/catalogos.service';
-import { NotificacionesService } from '../../core/services/notificaciones.service';
-import {
-  ENLACE_MODERACION,
-  mensajeNuevaPublicacion,
-  PublicacionesService,
-} from '../../core/services/publicaciones.service';
+import { PublicacionesService } from '../../core/services/publicaciones.service';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { FilterBar } from '../../shared/components/filter-bar/filter-bar';
@@ -25,23 +20,81 @@ const POR_PAGINA = 6;
 /** Todas las publicaciones, en cualquier estado, con la descripción completa para poder moderar. */
 @Component({
   selector: 'app-moderacion',
-  imports: [DatePipe, RouterLink, ConfirmDialog, EmptyState, FilterBar, Icon, Pagination, StatusBadge],
+  imports: [
+    DatePipe,
+    RouterLink,
+    ConfirmDialog,
+    EmptyState,
+    FilterBar,
+    Icon,
+    Pagination,
+    StatusBadge,
+  ],
   template: `
-    <div class="panel filtros">
-      <app-filter-bar [valor]="lista.filtro()" (cambio)="lista.filtrar($event)" />
-      <p class="ayuda" role="status">{{ lista.total() }} {{ lista.total() === 1 ? 'publicación' : 'publicaciones' }}</p>
-    </div>
+    @if (publicacion()) {
+      <div class="panel filtros">
+        <a class="btn" routerLink="/admin" [queryParams]="{ tab: 'moderacion' }"
+          >Ver todas las publicaciones</a
+        >
+      </div>
+    } @else {
+      <div class="panel filtros">
+        <div class="estados" role="group" aria-label="Estado de la publicación">
+          <button
+            class="btn"
+            type="button"
+            [attr.aria-pressed]="estado() === ''"
+            (click)="cambiarEstado('')"
+          >
+            Todas
+          </button>
+          <button
+            class="btn"
+            type="button"
+            [attr.aria-pressed]="estado() === 'pendiente'"
+            (click)="cambiarEstado('pendiente')"
+          >
+            Pendientes
+          </button>
+          <label class="oculto-visual" for="estado-moderacion"
+            >Otros estados de la publicación</label
+          >
+          <select
+            id="estado-moderacion"
+            class="control"
+            [value]="estado() === 'pendiente' ? '' : estado()"
+            (change)="cambiarEstado($any($event.target).value)"
+          >
+            <option value="" disabled>Otros estados</option>
+            <option value="activa">Activas</option>
+            <option value="archivada">Archivadas</option>
+            <option value="rechazada">Rechazadas</option>
+            <option value="retirada">Retiradas</option>
+            <option value="resuelta">Resueltas</option>
+          </select>
+        </div>
+        <app-filter-bar [valor]="lista.filtro()" (cambio)="lista.filtrar($event)" />
+        <p class="ayuda" role="status">
+          {{ lista.total() }} {{ lista.total() === 1 ? 'publicación' : 'publicaciones' }}
+        </p>
+      </div>
+    }
 
-    <h3 #resultados class="oculto-visual" tabindex="-1">Publicaciones, página {{ lista.pagina() }}</h3>
+    <h3 #resultados class="oculto-visual" tabindex="-1">
+      Publicaciones, página {{ lista.pagina() }}
+    </h3>
     @if (lista.visibles().length) {
       <ul class="filas">
         @for (p of lista.visibles(); track p.id) {
-          <li class="panel">
+          <li class="panel" [id]="'publicacion-' + p.id" tabindex="-1">
             <div class="mini">
               @if (p.imagen; as src) {
                 <img [src]="src" [alt]="p.textoAlt ?? ''" loading="lazy" />
               } @else {
-                <app-icon [nombre]="catalogos.categoria(p.categoriaId)?.icono ?? 'mochila'" [tam]="36" />
+                <app-icon
+                  [nombre]="catalogos.categoria(p.categoriaId)?.icono ?? 'mochila'"
+                  [tam]="36"
+                />
               }
             </div>
             <div class="texto">
@@ -49,29 +102,55 @@ const POR_PAGINA = 6;
                 <app-status-badge [valor]="p.tipo" />
                 <app-status-badge [valor]="p.estado" />
                 @if (nuevas().has(p.id)) {
-                  <span class="nueva">Nueva<span class="oculto-visual">, aún sin revisar</span></span>
+                  <span class="nueva"
+                    >Nueva<span class="oculto-visual">, aún sin revisar</span></span
+                  >
                 }
               </div>
-              <h4><a [routerLink]="['/objeto', p.id]">{{ p.titulo }}</a></h4>
+              <h4>
+                <a [routerLink]="['/objeto', p.id]">{{ p.titulo }}</a>
+              </h4>
               <p>{{ p.descripcion }}</p>
               <p class="ayuda">
-                {{ auth.nombreUsuario(p.usuarioId) }} · {{ catalogos.nombreCategoria(p.categoriaId) }} ·
+                {{ auth.nombreUsuario(p.usuarioId) }} ·
+                {{ catalogos.nombreCategoria(p.categoriaId) }} ·
                 {{ catalogos.nombreLugar(p.lugarId) }} · {{ p.fechaEvento | date: 'dd/MM/yyyy' }}
               </p>
             </div>
-            <button class="btn btn--peligro" type="button" [attr.aria-label]="'Retirar: ' + p.titulo" (click)="retirar(p)">
-              <app-icon nombre="basura" [tam]="18" /> Retirar
-            </button>
+            @if (p.estado === 'pendiente') {
+              <button class="btn btn--bosque" type="button" (click)="aprobar(p)">Aprobar</button>
+              <button class="btn btn--peligro" type="button" (click)="rechazar(p)">Rechazar</button>
+            }
+            @if (p.motivoModeracion) {
+              <p>Motivo: {{ p.motivoModeracion }}</p>
+            }
+            @if (p.estado === 'activa') {
+              <button
+                class="btn btn--peligro"
+                type="button"
+                [attr.aria-label]="'Retirar: ' + p.titulo"
+                (click)="retirar(p)"
+              >
+                <app-icon nombre="basura" [tam]="18" /> Retirar
+              </button>
+            }
           </li>
         }
       </ul>
-      <app-pagination [pagina]="lista.pagina()" [total]="lista.total()" [porPagina]="lista.porPagina" (cambio)="irAPagina($event)" />
+      <app-pagination
+        [pagina]="lista.pagina()"
+        [total]="lista.total()"
+        [porPagina]="lista.porPagina()"
+        (cambio)="irAPagina($event)"
+      />
+    } @else if (publicacion()) {
+      <app-empty-state titulo="La publicación ya no está disponible" />
     } @else {
       <app-empty-state
         titulo="No hay publicaciones con esos filtros"
         texto="Prueba con otras palabras o quita algún filtro."
         textoAccion="Limpiar filtros"
-        (accion)="filterBar().limpiar()"
+        (accion)="estado.set(''); filterBar().limpiar()"
       />
     }
     <app-confirm-dialog />
@@ -81,7 +160,6 @@ const POR_PAGINA = 6;
 export class Moderacion {
   private readonly pubs = inject(PublicacionesService);
   private readonly casos = inject(CasosService);
-  private readonly notificaciones = inject(NotificacionesService);
   protected readonly auth = inject(AuthService);
   protected readonly catalogos = inject(CatalogosService);
   private readonly ejecutar = inyectarEjecutor();
@@ -89,24 +167,54 @@ export class Moderacion {
   private readonly tituloResultados = viewChild.required<ElementRef<HTMLElement>>('resultados');
   protected readonly filterBar = viewChild.required(FilterBar);
 
-  protected readonly lista = inyectarListaFiltrada(this.pubs.todas, POR_PAGINA);
+  protected readonly estado = signal('');
+  readonly publicacion = input<string>();
+  private readonly publicaciones = computed(() =>
+    this.pubs
+      .todas()
+      .filter((p) =>
+        this.publicacion()
+          ? p.id === Number(this.publicacion())
+          : !this.estado() || p.estado === this.estado(),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.estado === 'pendiente') - Number(a.estado === 'pendiente') || b.id - a.id,
+      ),
+  );
+  protected readonly lista = inyectarListaFiltrada(this.publicaciones, POR_PAGINA);
 
-  /**
-   * Publicaciones cuyo aviso de "Nueva publicación" sigue sin leer para esta administración.
-   * Cada aviso se asocia a la publicación más reciente con ese título y tipo creada antes que él.
-   */
-  protected readonly nuevas = computed(() => {
-    const ids = new Set<number>();
-    const pendientes = this.notificaciones.mias().filter((n) => !n.leida && n.enlace === ENLACE_MODERACION);
-    for (const n of pendientes) {
-      const pub = this.pubs
-        .todas()
-        .filter((p) => p.creadoEn <= n.creadoEn && mensajeNuevaPublicacion(p) === n.mensaje)
-        .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn) || b.id - a.id)[0];
-      if (pub) ids.add(pub.id);
-    }
-    return ids;
-  });
+  protected readonly nuevas = computed(
+    () =>
+      new Set(
+        this.pubs
+          .todas()
+          .filter((p) => p.estado === 'pendiente')
+          .map((p) => p.id),
+      ),
+  );
+
+  protected cambiarEstado(estado: string): void {
+    this.estado.set(estado);
+    this.lista.irAPagina(1);
+  }
+
+  protected aprobar(p: Publicacion): void {
+    this.ejecutar(() => this.pubs.aprobar(p.id), 'Publicación aprobada. Avisamos a su autor.');
+  }
+  protected async rechazar(p: Publicacion): Promise<void> {
+    const motivo = await this.dialogo().abrir({
+      titulo: 'Rechazar publicación',
+      texto: p.titulo,
+      confirmar: 'Rechazar',
+      motivo: { etiqueta: 'Motivo del rechazo', minimo: 5 },
+    });
+    if (motivo !== null)
+      this.ejecutar(
+        () => this.pubs.rechazar(p.id, motivo),
+        'Publicación rechazada. Avisamos a su autor.',
+      );
+  }
 
   protected async retirar(p: Publicacion): Promise<void> {
     const reclamos = this.casos.tieneActivos(p.id) ? ' Sus reclamos en curso se cerrarán.' : '';
@@ -117,7 +225,11 @@ export class Moderacion {
       peligro: true,
       motivo: { etiqueta: 'Motivo del retiro', minimo: 5 },
     });
-    if (motivo !== null) this.ejecutar(() => this.pubs.eliminar(p.id, motivo), 'Publicación retirada. Avisamos a su autor.');
+    if (motivo !== null)
+      this.ejecutar(
+        () => this.pubs.eliminar(p.id, motivo),
+        'Publicación retirada. Avisamos a su autor.',
+      );
   }
 
   protected irAPagina(n: number): void {

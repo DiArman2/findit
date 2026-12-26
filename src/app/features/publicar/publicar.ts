@@ -29,7 +29,12 @@ import { PublicacionForm } from '../../shared/components/publicacion-form/public
 
     <div class="contenedor vista">
       @if (bloqueo(); as b) {
-        <app-empty-state icono="candado" [titulo]="b" textoAccion="Ir a Mi espacio" (accion)="ir('/mi-espacio')" />
+        <app-empty-state
+          icono="candado"
+          [titulo]="b"
+          textoAccion="Ir a Mi espacio"
+          (accion)="ir('/mi-espacio')"
+        />
       } @else {
         <div class="panel">
           <app-publicacion-form
@@ -45,10 +50,19 @@ import { PublicacionForm } from '../../shared/components/publicacion-form/public
     <app-confirm-dialog />
   `,
   styles: `
-    .encabezado { padding: clamp(2.5rem, 6vw, 4.5rem) 1.25rem clamp(4.5rem, 9vw, 6.5rem); }
+    .encabezado {
+      padding: clamp(2.5rem, 6vw, 4.5rem) 1.25rem clamp(4.5rem, 9vw, 6.5rem);
+    }
     /* El asistente sube sobre el final del degradado, como una superficie elevada */
-    .vista { position: relative; max-width: 52rem; margin-top: clamp(-4rem, -7vw, -2.5rem); padding-bottom: clamp(2rem, 5vw, 3.5rem); }
-    h1 { font-size: clamp(2.125rem, 5vw, 3.25rem); }
+    .vista {
+      position: relative;
+      max-width: 52rem;
+      margin-top: clamp(-4rem, -7vw, -2.5rem);
+      padding-bottom: clamp(2rem, 5vw, 3.5rem);
+    }
+    h1 {
+      font-size: clamp(2.125rem, 5vw, 3.25rem);
+    }
   `,
 })
 export class Publicar implements ConCambios {
@@ -85,7 +99,8 @@ export class Publicar implements ConCambios {
     const p = this.original();
     if (!p) return 'La publicación no existe o fue retirada.';
     if (!this.pubs.esAutor(p)) return 'Solo el autor puede editar la publicación.';
-    if (p.estado === 'resuelta') return 'Una publicación resuelta ya no se puede editar.';
+    if (p.estado === 'resuelta' || p.estado === 'retirada')
+      return 'Una publicación resuelta ya no se puede editar.';
     if (this.casos.tieneActivos(p.id)) return 'No se puede editar mientras hay reclamos en curso.';
     return '';
   });
@@ -102,11 +117,15 @@ export class Publicar implements ConCambios {
         destino = this.pubs.crear(datos).id;
       }
       if (this.storage.falloGuardado()) {
-        this.toasts.mostrar('El navegador no pudo guardar la publicación: quita la imagen o usa una más pequeña.', 'error', 7000);
+        this.toasts.mostrar(
+          'El navegador no pudo guardar la publicación: quita la imagen o usa una más pequeña.',
+          'error',
+          7000,
+        );
       } else {
-        const n = id ? 0 : this.pubs.coincidenciasDe(destino).length;
-        const extra = n ? ` Encontramos ${n} ${n === 1 ? 'posible coincidencia' : 'posibles coincidencias'}.` : '';
-        this.toasts.mostrar((id ? 'Cambios guardados.' : '¡Publicado!') + extra);
+        this.toasts.mostrar(
+          'Publicación enviada a revisión. Será visible cuando la administración la apruebe.',
+        );
       }
       this.guardado = true;
       this.ir(`/objeto/${destino}`);

@@ -16,6 +16,7 @@ import { Icon, NombreIcono } from '../icon/icon';
         {{ textoAccion() }} <span class="btn__flecha"><app-icon nombre="derecha" [tam]="16" /></span>
       </button>
     }
+    <ng-content select="[acciones-vacio]" />
   `,
   styles: `
     :host {

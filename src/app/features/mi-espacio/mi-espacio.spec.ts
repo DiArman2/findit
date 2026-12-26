@@ -15,7 +15,12 @@ import { MiEspacio } from './mi-espacio';
 registerLocaleData(localeEs);
 
 type Nombre = 'andrea.morales' | 'carlos.vera' | 'maria.cedeno' | 'admin';
-const CONTACTOS = ['carlos.vera@espe.edu.ec', '0987654321', 'andrea.morales@espe.edu.ec', '0991234567'];
+const CONTACTOS = [
+  'carlos.vera@espe.edu.ec',
+  '0987654321',
+  'andrea.morales@espe.edu.ec',
+  '0991234567',
+];
 const SECRETO = 'dinosaurio verde';
 
 describe('Mi espacio', () => {
@@ -47,22 +52,15 @@ describe('Mi espacio', () => {
       await Promise.resolve();
       await f.whenStable();
     };
-    const contador = (id: string) => el.querySelector(`#tab-${id} .cuenta`)?.firstChild?.textContent?.trim();
+    const contador = (id: string) =>
+      el.querySelector(`#tab-${id} .cuenta`)?.firstChild?.textContent?.trim();
     const cerrar = () => f.destroy();
     return { f, el, pulsar, contador, cerrar };
   }
 
   async function reclamar(u: Nombre, respuesta: string) {
     entrar(u);
-    const f = TestBed.createComponent(Detalle);
-    f.componentRef.setInput('id', '2');
-    await f.whenStable();
-    const t = (f.nativeElement as HTMLElement).querySelector<HTMLTextAreaElement>('#respuesta')!;
-    t.value = respuesta;
-    t.dispatchEvent(new Event('input'));
-    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('form button[type=submit]')!.click();
-    await f.whenStable();
-    f.destroy();
+    TestBed.inject(CasosService).reclamar(2, respuesta);
   }
 
   const estado = (id: number) => TestBed.inject(PublicacionesService).obtener(id)!.estado;
@@ -76,7 +74,9 @@ describe('Mi espacio', () => {
     const texto = () => carlos.el.textContent!;
     expect(texto()).toContain('un dinosaurio');
     expect(texto()).toContain(SECRETO);
-    expect(carlos.el.querySelector('app-score-ring svg')!.getAttribute('aria-label')).toBe('50 % de parecido');
+    expect(carlos.el.querySelector('app-score-ring svg')!.getAttribute('aria-label')).toBe(
+      '50 % de parecido',
+    );
     expect(texto()).not.toContain('andrea.morales@espe.edu.ec');
     await carlos.pulsar('Aceptar');
     await carlos.pulsar('Sí, aceptar');
@@ -94,7 +94,9 @@ describe('Mi espacio', () => {
     await andrea.pulsar('Sí, lo recibí');
     expect(estado(1)).toBe('resuelta');
     expect(estado(2)).toBe('resuelta');
-    expect(andrea.el.querySelector('app-caso-estado app-status-badge')!.shadowRoot!.textContent).toContain('Objeto recibido');
+    expect(
+      andrea.el.querySelector('app-caso-estado app-status-badge')!.shadowRoot!.textContent,
+    ).toContain('Objeto recibido');
     // Con el caso cerrado el contacto deja de mostrarse
     expect(andrea.el.querySelector('.contacto')).toBeNull();
 
@@ -116,7 +118,9 @@ describe('Mi espacio', () => {
 
     const maria = await abrir('maria.cedeno', 'reclamos');
     const li = maria.el.querySelector('li')!;
-    expect(li.querySelector('app-status-badge')!.shadowRoot!.textContent).toContain('Reclamo rechazado');
+    expect(li.querySelector('app-status-badge')!.shadowRoot!.textContent).toContain(
+      'Reclamo rechazado',
+    );
     expect(li.textContent).toContain('No es esa figura');
     expect(li.querySelector('.contacto')).toBeNull();
     expect(li.querySelector('button')).toBeNull();
@@ -146,7 +150,8 @@ describe('Mi espacio', () => {
       const f = TestBed.createComponent(Detalle);
       f.componentRef.setInput('id', '2');
       await f.whenStable();
-      for (const dato of CONTACTOS) expect((f.nativeElement as HTMLElement).innerHTML).not.toContain(dato);
+      for (const dato of CONTACTOS)
+        expect((f.nativeElement as HTMLElement).innerHTML).not.toContain(dato);
       f.destroy();
     }
   });
@@ -160,7 +165,10 @@ describe('Mi espacio', () => {
     const carlos = await abrir('carlos.vera', 'recibidos');
     await carlos.pulsar('Aceptar');
     await carlos.pulsar('Sí, aceptar');
-    expect(ultimoToast()).toMatchObject({ tipo: 'error', texto: 'Ya confirmaste a otra persona para este objeto.' });
+    expect(ultimoToast()).toMatchObject({
+      tipo: 'error',
+      texto: 'Ya confirmaste a otra persona para este objeto.',
+    });
   });
 
   it('reportar exige un motivo y deja el caso en revisión', async () => {
@@ -184,11 +192,14 @@ describe('Mi espacio', () => {
     await reclamar('andrea.morales', 'un dinosaurio');
     const carlos = await abrir('carlos.vera', 'publicaciones');
     const tarjeta = (titulo: string) =>
-      [...carlos.el.querySelectorAll('app-item-card')].map((c) => c.shadowRoot!).find((s) => s.textContent!.includes(titulo))!;
+      [...carlos.el.querySelectorAll('app-item-card')]
+        .map((c) => c.shadowRoot!)
+        .find((s) => s.textContent!.includes(titulo))!;
     const boton = (s: ShadowRoot, t: string) =>
       [...s.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes(t))!;
     const mochila = tarjeta('Mochila negra encontrada');
-    for (const t of ['Editar', 'Archivar', 'Eliminar']) expect(boton(mochila, t).disabled).toBe(true);
+    for (const t of ['Editar', 'Archivar', 'Eliminar'])
+      expect(boton(mochila, t).disabled).toBe(true);
     expect(mochila.querySelector('#motivo')!.textContent).toContain('Hay reclamos en curso');
 
     const libro = tarjeta('Libro de Cálculo');
@@ -197,7 +208,11 @@ describe('Mi espacio', () => {
     expect(estado(8)).toBe('archivada');
     boton(tarjeta('Libro de Cálculo'), 'Reactivar').click();
     await carlos.f.whenStable();
-    expect(estado(8)).toBe('activa');
+    expect(estado(8)).toBe('pendiente');
+    entrar('admin');
+    TestBed.inject(PublicacionesService).aprobar(8);
+    entrar('carlos.vera');
+    await carlos.f.whenStable();
     boton(tarjeta('Libro de Cálculo'), 'Ya lo recuperé').click();
     await carlos.f.whenStable();
     await carlos.pulsar('Sí, lo recuperé');
@@ -205,12 +220,16 @@ describe('Mi espacio', () => {
 
     boton(tarjeta('Llaves'), 'Eliminar').click();
     await carlos.f.whenStable();
-    [...carlos.el.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent!.includes('Cancelar'))!.click();
+    [...carlos.el.querySelectorAll<HTMLButtonElement>('dialog button')]
+      .find((b) => b.textContent!.includes('Cancelar'))!
+      .click();
     await carlos.f.whenStable();
     expect(TestBed.inject(PublicacionesService).obtener(5)).toBeDefined();
     boton(tarjeta('Llaves'), 'Eliminar').click();
     await carlos.f.whenStable();
-    [...carlos.el.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent!.trim() === 'Eliminar')!.click();
+    [...carlos.el.querySelectorAll<HTMLButtonElement>('dialog button')]
+      .find((b) => b.textContent!.trim() === 'Eliminar')!
+      .click();
     await carlos.f.whenStable();
     expect(TestBed.inject(PublicacionesService).obtener(5)).toBeUndefined();
   });
@@ -218,10 +237,14 @@ describe('Mi espacio', () => {
   it('coincidencias: enlaza a la comparación y permite descartar', async () => {
     const andrea = await abrir('andrea.morales', 'coincidencias');
     const antes = Number(andrea.contador('coincidencias'));
-    const enlaces = [...andrea.el.querySelectorAll('app-match-card a.btn')].map((a) => a.getAttribute('href'));
+    const enlaces = [...andrea.el.querySelectorAll('app-match-card a.btn')].map((a) =>
+      a.getAttribute('href'),
+    );
     expect(enlaces).toContain('/objeto/2?con=1');
     await andrea.pulsar('Descartar');
-    [...andrea.el.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent!.trim() === 'Descartar')!.click();
+    [...andrea.el.querySelectorAll<HTMLButtonElement>('dialog button')]
+      .find((b) => b.textContent!.trim() === 'Descartar')!
+      .click();
     await andrea.f.whenStable();
     expect(andrea.el.querySelectorAll('app-match-card').length).toBe(antes - 1);
   });
@@ -231,7 +254,9 @@ describe('Mi espacio', () => {
     n.notificar(2, 'caso', 'Aviso de prueba', '/objeto/2');
     const andrea = await abrir('andrea.morales', 'avisos');
     expect(andrea.contador('avisos')).toBe('2');
-    const enlace = [...andrea.el.querySelectorAll('a')].find((a) => a.textContent === 'Aviso de prueba')!;
+    const enlace = [...andrea.el.querySelectorAll('a')].find(
+      (a) => a.textContent === 'Aviso de prueba',
+    )!;
     expect(enlace.getAttribute('href')).toBe('/objeto/2');
     andrea.el.querySelector<HTMLButtonElement>('[aria-label="Marcar como leído"]')!.click();
     await andrea.f.whenStable();
@@ -260,7 +285,10 @@ describe('Mi espacio', () => {
     await reclamar('andrea.morales', 'un dinosaurio');
     expect(activa((await abrir('carlos.vera')).el)).toBe('tab-recibidos');
     const admin = await abrir('admin', 'publicaciones');
-    expect([...admin.el.querySelectorAll('[role=tab]')].map((t) => t.id)).toEqual(['tab-avisos', 'tab-perfil']);
+    expect([...admin.el.querySelectorAll('[role=tab]')].map((t) => t.id)).toEqual([
+      'tab-avisos',
+      'tab-perfil',
+    ]);
     admin.f.destroy();
     expect(activa((await abrir('admin')).el)).toBe('tab-avisos');
   });
@@ -274,5 +302,21 @@ describe('Mi espacio', () => {
       expect((f.nativeElement as HTMLElement).querySelector('app-empty-state')).not.toBeNull();
       f.destroy();
     }
+  });
+
+  it('permite acceder desde el menú móvil a ambos tipos de reclamo y a Perfil', async () => {
+    const { f, el } = await abrir('carlos.vera', 'publicaciones');
+    el.querySelectorAll<HTMLButtonElement>('.secciones-principales button')[2].click();
+    await f.whenStable();
+    expect(el.querySelector('#panel-reclamos')).not.toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('.secciones-reclamos button')[1].click();
+    await f.whenStable();
+    expect(el.querySelector('#panel-recibidos')).not.toBeNull();
+    const select = el.querySelector<HTMLSelectElement>('#mas-secciones')!;
+    select.value = 'perfil';
+    select.dispatchEvent(new Event('change'));
+    await f.whenStable();
+    expect(el.querySelector('#panel-perfil')).not.toBeNull();
+    expect(select.value).toBe('perfil');
   });
 });

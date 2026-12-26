@@ -20,12 +20,16 @@ describe('BarraInferior', () => {
     }));
   }
 
-  it('al visitante le ofrece Inicio, Publicar y Entrar', async () => {
-    expect((await enlaces()).map((e) => e.texto)).toEqual(['Inicio', 'Publicar', 'Entrar']);
+  it('al visitante le ofrece Inicio, Explorar, Publicar y Entrar', async () => {
+    const lista = await enlaces();
+    expect(lista.map((e) => e.texto)).toEqual(['Inicio', 'Explorar', 'Publicar', 'Entrar']);
+    expect(lista[1].href).toBe('/#explorar');
   });
 
-  it('a un usuario le ofrece Inicio, Publicar y Mi espacio', async () => {
-    expect((await enlaces('carlos.vera@espe.edu.ec')).map((e) => e.texto)).toEqual(['Inicio', 'Publicar', 'Mi espacio']);
+  it('a un usuario le ofrece Inicio, Explorar, Publicar y Mi espacio', async () => {
+    const lista = await enlaces('carlos.vera@espe.edu.ec');
+    expect(lista.map((e) => e.texto)).toEqual(['Inicio', 'Explorar', 'Publicar', 'Mi espacio']);
+    expect(lista[1].href).toBe('/#explorar');
   });
 
   it('al administrador le ofrece Inicio, Explorar y Administración, sin Publicar ni Mi espacio', async () => {

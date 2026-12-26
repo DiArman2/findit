@@ -1,0 +1,28 @@
+@use '../../shared/styles/bandeja-mensajes';
+
+:host {
+  display: grid;
+  gap: 1rem;
+  padding-block: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.privacidad {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding-inline: 0.5rem;
+  color: var(--fi-bosque);
+
+  app-icon { margin-top: 0.125rem; }
+}
+
+.decision { align-items: center; gap: 0.5rem; }
+
+.redactar {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+
+  textarea { min-height: 4.5rem; }
+  button { justify-self: end; }
+}

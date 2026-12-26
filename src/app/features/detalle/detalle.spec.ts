@@ -1,9 +1,12 @@
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { ContactosService } from '../../core/services/contactos.service';
+import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CasosService } from '../../core/services/casos.service';
+import { ToastService } from '../../core/services/toast.service';
 import { Detalle } from './detalle';
 
 registerLocaleData(localeEs);
@@ -18,6 +21,7 @@ describe('Detalle y reclamo', () => {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     if (usuario) entrar(usuario);
     const f = TestBed.createComponent(Detalle);
     f.componentRef.setInput('id', id);
@@ -33,33 +37,31 @@ describe('Detalle y reclamo', () => {
     return { f, el, enviar };
   }
 
-  it('visitante: ve la pregunta y "Es mío" lo lleva a login con retorno', async () => {
+  it('visitante: ve la pregunta y "Contactar al autor" lo lleva a login con retorno', async () => {
     const { el } = await crear();
     expect(el.textContent).toContain('¿Qué figura tiene el llavero?');
     expect(el.innerHTML).not.toContain(SECRETO);
     expect(el.querySelector('form')).toBeNull();
-    const enlace = [...el.querySelectorAll('a')].find((a) => a.textContent!.includes('Es mío'))!;
+    const enlace = [...el.querySelectorAll('a')].find((a) =>
+      a.textContent!.includes('Contactar al autor'),
+    )!;
     expect(enlace.getAttribute('href')).toBe('/login?volver=%2Fobjeto%2F2');
   });
 
-  it('flujo de reclamo: valida, envía y muestra el estado en vez del formulario; el contacto llega al aceptar', async () => {
-    const { f, el, enviar } = await crear('andrea.morales');
-    expect(el.innerHTML).not.toContain(SECRETO);
+  it('valida el mensaje y crea un contacto privado sin crear un caso', async () => {
+    const { el, enviar } = await crear('andrea.morales');
     await enviar(' ');
     expect(el.querySelector('#respuesta')!.getAttribute('aria-invalid')).toBe('true');
-
     await enviar('un llavero de reptil');
-    expect(el.querySelector('form')).toBeNull();
-    expect(el.querySelector('app-caso-estado app-status-badge')!.shadowRoot!.textContent).toContain('Esperando respuesta');
-    expect(el.querySelector('.contacto')).toBeNull();
-
-    const casos = TestBed.inject(CasosService);
-    const caso = casos.miReclamoSobre(2)!;
-    entrar('carlos.vera');
-    casos.aceptar(caso.id);
-    entrar('andrea.morales');
-    await f.whenStable();
-    expect(el.querySelector('.contacto')!.textContent).toContain('carlos.vera@espe.edu.ec');
+    expect(TestBed.inject(ContactosService).mios()).toHaveLength(1);
+    expect(TestBed.inject(CasosService).miReclamoSobre(2)).toBeUndefined();
+    expect(el.textContent).toContain('Ya tienes un contacto en curso');
+    expect(TestBed.inject(ToastService).mensajes()[0].texto).toContain(
+      'Solicitud enviada. Puedes seguirla en Mi espacio → Mensajes.',
+    );
+    expect(TestBed.inject(ToastService).mensajes()[0].texto).toContain(
+      'cuando quien encontró el objeto verifica y acepta el reclamo',
+    );
     expect(el.innerHTML).not.toContain(SECRETO);
   });
 
@@ -92,9 +94,13 @@ describe('Detalle y reclamo', () => {
 
   it('compara con mi reporte resaltando palabras; a un tercero no se la muestra', async () => {
     const { el } = await crear('andrea.morales');
-    const marcas = [...el.querySelectorAll('app-comparacion mark')].map((m) => m.textContent!.toLowerCase());
+    const marcas = [...el.querySelectorAll('app-comparacion mark')].map((m) =>
+      m.textContent!.toLowerCase(),
+    );
     expect(marcas).toContain('mochila');
-    expect(el.querySelector('app-comparacion app-score-ring svg')!.getAttribute('aria-label')).toMatch(/\d+ % de coincidencia/);
+    expect(
+      el.querySelector('app-comparacion app-score-ring svg')!.getAttribute('aria-label'),
+    ).toMatch(/\d+ % de coincidencia/);
     expect((await crear('maria.cedeno')).el.querySelector('app-comparacion')).toBeNull();
   });
 

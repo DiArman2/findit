@@ -52,16 +52,20 @@ export function filtroDeUrl(p: ParamMap): { filtro: FiltroPublicaciones; pagina:
 const ORIGEN = 'filtro-url';
 
 /** Filtra y pagina una lista; al volver a la vista, el filtro y la página salen de la URL. */
-export function inyectarListaFiltrada(lista: Signal<readonly Publicacion[]>, porPagina: number) {
+export function inyectarListaFiltrada(
+  lista: Signal<readonly Publicacion[]>,
+  tamPagina: number | Signal<number>,
+) {
   const router = inject(Router);
   const ruta = inject(ActivatedRoute);
   const filtro = signal<FiltroPublicaciones>(FILTRO_VACIO);
   const pedida = signal(1);
+  const porPagina = typeof tamPagina === 'number' ? () => tamPagina : tamPagina;
 
   const filtradas = computed(() => filtrarPublicaciones([...lista()], filtro()));
   const total = computed(() => filtradas().length);
-  const pagina = computed(() => Math.min(pedida(), Math.max(1, Math.ceil(total() / porPagina))));
-  const visibles = computed(() => filtradas().slice((pagina() - 1) * porPagina, pagina() * porPagina));
+  const pagina = computed(() => Math.min(pedida(), Math.max(1, Math.ceil(total() / porPagina()))));
+  const visibles = computed(() => filtradas().slice((pagina() - 1) * porPagina(), pagina() * porPagina()));
 
   ruta.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
     if (router.currentNavigation()?.extras.info === ORIGEN) return;

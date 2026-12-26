@@ -25,15 +25,15 @@ export interface AccionItem {
   encapsulation: ViewEncapsulation.ShadowDom,
   imports: [DatePipe, RouterLink, Icon, StatusBadge],
   template: `
-    <article [class.oscura]="pub().tipo === 'encontrado'">
+    <article [class.oscura]="pub().tipo === 'encontrado' && !modoGestion()" [class.gestion]="modoGestion()">
       <div class="foto">
         @if (pub().imagen; as src) {
           <img [src]="src" [alt]="pub().textoAlt ?? ''" loading="lazy" />
         } @else {
-          <app-icon [nombre]="categoria()?.icono ?? 'mochila'" [tam]="72" />
+          <app-icon [nombre]="categoria()?.icono ?? 'mochila'" [tam]="modoGestion() ? 42 : 56" />
         }
         <div class="badges">
-          <app-status-badge [valor]="pub().tipo" />
+          <app-status-badge class="tipo" [valor]="pub().tipo" />
           @if (mostrarEstado()) {
             <app-status-badge [valor]="pub().estado" />
           }
@@ -42,12 +42,17 @@ export interface AccionItem {
 
       <div class="cuerpo">
         <h3><a [routerLink]="['/objeto', pub().id]">{{ pub().titulo }}</a></h3>
-        <p>{{ pub().descripcion }}</p>
-        <dl>
-          <dt>Categoría</dt><dd>{{ categoria()?.nombre ?? 'Sin categoría' }}</dd>
-          <dt>Lugar</dt><dd>{{ lugar() }}</dd>
-          <dt>Fecha</dt><dd>{{ pub().fechaEvento | date: 'dd/MM/yyyy' }}</dd>
-        </dl>
+        <p class="metadatos">
+          {{ lugar() }}&ngsp;<span class="fecha">
+            <span aria-hidden="true">·</span>&ngsp;
+            <time
+              [attr.datetime]="pub().fechaEvento"
+              [attr.title]="pub().fechaEvento | date: 'longDate'"
+            >{{ pub().fechaEvento | date: 'd MMM' }}.</time>
+          </span>
+        </p>
+        <p class="descripcion">{{ pub().descripcion }}</p>
+        <p class="categoria">{{ categoria()?.nombre ?? 'Sin categoría' }}</p>
         @if (acciones().length) {
           <div class="acciones">
             @for (a of acciones(); track a.id) {
@@ -78,6 +83,7 @@ export class ItemCard {
 
   readonly pub = input.required<Publicacion>();
   readonly mostrarEstado = input(false);
+  readonly modoGestion = input(false);
   readonly acciones = input<readonly AccionItem[]>([]);
   /** Emite el id de la acción pulsada. */
   readonly accion = output<string>();

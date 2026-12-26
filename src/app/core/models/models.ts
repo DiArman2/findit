@@ -2,8 +2,9 @@
 // quien encontró el objeto, no la administración).
 
 export type TipoPublicacion = 'perdido' | 'encontrado';
-/** activa → archivada ⇄ activa → resuelta (al entregarse el objeto o recuperarlo el dueño). */
-export type EstadoPublicacion = 'activa' | 'archivada' | 'resuelta';
+/** pendiente → activa | rechazada; activa → archivada | retirada | resuelta. Editar o reactivar requiere nueva aprobación. */
+export type EstadoPublicacion =
+  'pendiente' | 'rechazada' | 'retirada' | 'activa' | 'archivada' | 'resuelta';
 /**
  * Ciclo de un reclamo:
  * abierto → confirmada (acepta quien encontró) → entregado → cerrado (el dueño confirma la recepción)
@@ -55,6 +56,7 @@ export interface Publicacion {
   imagen?: string;
   textoAlt?: string;
   estado: EstadoPublicacion;
+  motivoModeracion?: string;
   /** Solo hallazgos: dónde está el objeto ahora (p. ej. "Lo tengo conmigo", "Lo dejé en Seguridad"). */
   lugarResguardo?: string;
   /** Solo hallazgos: pregunta pública que solo el dueño sabría responder. */
@@ -64,7 +66,10 @@ export interface Publicacion {
   creadoEn: string;
 }
 
-export type NuevaPublicacion = Omit<Publicacion, 'id' | 'usuarioId' | 'estado' | 'creadoEn'>;
+export type NuevaPublicacion = Omit<
+  Publicacion,
+  'id' | 'usuarioId' | 'estado' | 'creadoEn' | 'motivoModeracion'
+>;
 
 export interface HistorialCaso {
   estado: EstadoCaso;
@@ -83,9 +88,12 @@ export interface ReporteCaso {
 /** Reclamo de un objeto encontrado (entidad CASO de la Tabla 7). */
 export interface Caso {
   id: number;
-  /** Publicación del hallazgo que se reclama. */
+  /** Publicación perdida o encontrada que originó el caso. */
   publicacionId: number;
   reclamanteId: number;
+  /** Responsable del hallazgo; en casos antiguos es el autor de la publicación. */
+  encontradoPorId?: number;
+  contactoId?: number;
   /** Coincidencia que originó el reclamo (opcional). */
   coincidenciaId?: number;
   /** Respuesta del reclamante a la pregunta de verificación. */
@@ -184,7 +192,29 @@ export const ETIQUETAS_RESULTADO: Record<ResultadoCaso, string> = {
 };
 
 export const ETIQUETAS_ESTADO_PUB: Record<EstadoPublicacion, string> = {
+  pendiente: 'Pendiente',
+  rechazada: 'Rechazada',
+  retirada: 'Retirada',
   activa: 'Activa',
   archivada: 'Archivada',
   resuelta: 'Resuelta',
 };
+
+export interface MensajeContacto {
+  emisorId: number;
+  contenido: string;
+  creadoEn: string;
+}
+
+export interface ContactoPublicacion {
+  id: number;
+  publicacionId: number;
+  emisorId: number;
+  receptorId: number;
+  estado: 'pendiente' | 'aceptado' | 'rechazado' | 'cerrado';
+  mensajes: MensajeContacto[];
+  casoId?: number;
+  reporte?: ReporteCaso;
+  creadoEn: string;
+  actualizadoEn: string;
+}

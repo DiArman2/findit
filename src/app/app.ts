@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, ElementRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -33,8 +34,14 @@ import { ToastContainer } from './shared/components/toast-container/toast-contai
 export class App {
   protected readonly storage = inject(StorageService);
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
+  private readonly cabecera = viewChild(Cabecera, { read: ElementRef<HTMLElement> });
 
   constructor() {
+    inject(ViewportScroller).setOffset(() => [
+      0,
+      (this.cabecera()?.nativeElement.getBoundingClientRect().height ?? 0) + 8,
+    ]);
+
     // Al cambiar de vista el foco pasa al contenido (lectores de pantalla y teclado).
     inject(Router)
       .events.pipe(

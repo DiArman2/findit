@@ -43,11 +43,19 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
   });
 
   const entrar = (correo: string) => auth.login(correo, CLAVE);
+  function aprobar(id: number) {
+    const correo = auth.usuarioActual()!.correo;
+    entrar('admin@espe.edu.ec');
+    pubs.aprobar(id);
+    entrar(correo);
+  }
 
-  it('publicar es libre: la publicación sale activa al instante, sin aprobación', () => {
+  it('publicar requiere aprobación antes de aparecer en búsquedas', () => {
     entrar(ANDREA);
     const p = pubs.crear(perdido());
-    expect(p.estado).toBe('activa');
+    expect(p.estado).toBe('pendiente');
+    expect(pubs.activas().some((x) => x.id === p.id)).toBe(false);
+    aprobar(p.id);
     expect(pubs.activas().some((x) => x.id === p.id)).toBe(true);
   });
 
@@ -62,7 +70,7 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
     expect(() => pubs.crear(hallazgo({ preguntaVerificacion: '' }))).toThrow(/pregunta/);
     expect(() => pubs.crear(hallazgo({ respuestaVerificacion: '' }))).toThrow(/respuesta/);
     expect(() => pubs.crear(hallazgo({ lugarResguardo: '' }))).toThrow(/dónde/);
-    expect(pubs.crear(hallazgo()).estado).toBe('activa');
+    expect(pubs.crear(hallazgo()).estado).toBe('pendiente');
   });
 
   it('un reporte de pérdida no guarda datos de hallazgo', () => {
@@ -76,11 +84,24 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
     const avisos = (hallazgoTitulo: string) =>
       TestBed.inject(NotificacionesService)
         .mias()
-        .filter((n) => n.tipo === 'coincidencia' && n.mensaje.includes(hallazgoTitulo) && n.mensaje.includes('tu "Mochila azul de tela"'));
+        .filter(
+          (n) =>
+            n.tipo === 'coincidencia' &&
+            n.mensaje.includes(hallazgoTitulo) &&
+            n.mensaje.includes('tu "Mochila azul de tela"'),
+        );
     entrar(CARLOS);
-    pubs.crear(hallazgo({ titulo: 'Mochila azul de tela encontrada', descripcion: 'Mochila azul de tela con el cierre dañado en el bolsillo.' }));
+    const h = pubs.crear(
+      hallazgo({
+        titulo: 'Mochila azul de tela encontrada',
+        descripcion: 'Mochila azul de tela con el cierre dañado en el bolsillo.',
+      }),
+    );
+    aprobar(h.id);
     entrar(ANDREA);
     const p = pubs.crear(perdido());
+    expect(avisos('Mochila azul de tela encontrada').length).toBe(0);
+    aprobar(p.id);
     expect(avisos('Mochila azul de tela encontrada').length).toBe(1);
     pubs.actualizar(p.id, perdido({ titulo: 'Mochila azul de tela (editada)' }));
     expect(avisos('Mochila azul de tela encontrada').length).toBe(1); // editar no repite el aviso
@@ -99,10 +120,11 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
   it('el autor archiva y reactiva; el tipo no cambia al editar', () => {
     entrar(ANDREA);
     const p = pubs.crear(perdido());
+    aprobar(p.id);
     pubs.archivar(p.id);
     expect(pubs.obtener(p.id)?.estado).toBe('archivada');
     pubs.reactivar(p.id);
-    expect(pubs.obtener(p.id)?.estado).toBe('activa');
+    expect(pubs.obtener(p.id)?.estado).toBe('pendiente');
     pubs.actualizar(p.id, hallazgo({ titulo: 'Intento cambiar el tipo' }));
     expect(pubs.obtener(p.id)?.tipo).toBe('perdido');
   });
@@ -111,6 +133,7 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
     const casos = TestBed.inject(CasosService);
     entrar(CARLOS);
     const h = pubs.crear(hallazgo());
+    aprobar(h.id);
     entrar(MARIA);
     casos.reclamar(h.id, 'galletas');
     entrar(CARLOS);
@@ -123,17 +146,22 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
     const casos = TestBed.inject(CasosService);
     entrar(CARLOS);
     const h = pubs.crear(hallazgo());
+    aprobar(h.id);
     entrar(MARIA);
     const c = casos.reclamar(h.id, 'galletas');
 
     entrar('admin@espe.edu.ec');
     expect(() => pubs.eliminar(h.id)).toThrow(/motivo/);
     pubs.eliminar(h.id, 'Contiene datos personales visibles');
-    expect(pubs.obtener(h.id)).toBeUndefined();
+    expect(pubs.obtener(h.id)?.estado).toBe('retirada');
     expect(casos.obtener(c.id)?.resultado).toBe('moderacion');
 
     entrar(CARLOS);
-    expect(TestBed.inject(NotificacionesService).mias().some((n) => n.mensaje.includes('retirada por moderación'))).toBe(true);
+    expect(
+      TestBed.inject(NotificacionesService)
+        .mias()
+        .some((n) => n.mensaje.includes('retirada por moderación')),
+    ).toBe(true);
   });
 
   it('quien perdió un objeto puede marcarlo como recuperado, pero no el de otra persona', () => {
@@ -142,8 +170,46 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
     entrar(MARIA);
     expect(() => pubs.marcarRecuperado(p.id)).toThrow();
     entrar(ANDREA);
+    aprobar(p.id);
     pubs.marcarRecuperado(p.id);
     expect(pubs.obtener(p.id)?.estado).toBe('resuelta');
+  });
+
+  it('solo administración aprueba o rechaza y el rechazo conserva el motivo y avisa al autor', () => {
+    entrar(ANDREA);
+    const p = pubs.crear(perdido());
+    expect(() => pubs.aprobar(p.id)).toThrow(/administración/);
+    expect(() => pubs.rechazar(p.id, 'Datos personales')).toThrow(/administración/);
+    entrar('admin@espe.edu.ec');
+    expect(() => pubs.rechazar(p.id, 'no')).toThrow(/motivo/);
+    pubs.rechazar(p.id, 'Datos personales visibles');
+    expect(pubs.obtener(p.id)).toMatchObject({
+      estado: 'rechazada',
+      motivoModeracion: 'Datos personales visibles',
+    });
+    expect(pubs.activas().some((x) => x.id === p.id)).toBe(false);
+    expect(() => pubs.aprobar(p.id)).toThrow(/pendiente/);
+    entrar(ANDREA);
+    expect(
+      TestBed.inject(NotificacionesService)
+        .mias()
+        .some((n) => n.mensaje.includes('rechazada') && n.mensaje.includes('Datos personales')),
+    ).toBe(true);
+    pubs.actualizar(p.id, perdido({ descripcion: 'Descripción corregida sin datos personales.' }));
+    expect(pubs.obtener(p.id)).toMatchObject({ estado: 'pendiente', motivoModeracion: undefined });
+    aprobar(p.id);
+    expect(pubs.obtener(p.id)?.estado).toBe('activa');
+  });
+
+  it('editar una publicación aprobada exige nueva aprobación y oculta las coincidencias', () => {
+    entrar(ANDREA);
+    const p = pubs.obtener(1)!;
+    pubs.actualizar(1, p);
+    expect(pubs.obtener(1)?.estado).toBe('pendiente');
+    expect(pubs.activas().some((x) => x.id === 1)).toBe(false);
+    expect(pubs.coincidenciasDe(1)).toHaveLength(0);
+    aprobar(1);
+    expect(pubs.activas().some((x) => x.id === 1)).toBe(true);
   });
 
   describe('aviso a la administración por cada publicación nueva', () => {
@@ -158,14 +224,14 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
       // Una segunda cuenta de administración (id 4) para comprobar que avisa a todas
       vi.spyOn(auth, 'idsAdministradores').mockReturnValue([1, 4]);
       entrar(ANDREA);
-      pubs.crear(hallazgo({ titulo: 'Termo metálico verde' }));
+      const p = pubs.crear(hallazgo({ titulo: 'Termo metálico verde' }));
       for (const id of [1, 4]) {
         const avisos = avisosDe(id);
         expect(avisos).toHaveLength(1);
         expect(avisos[0]).toMatchObject({
           tipo: 'sistema',
           mensaje: 'Nueva publicación: "Termo metálico verde" (encontrado)',
-          enlace: '/admin?tab=moderacion',
+          enlace: `/admin?tab=moderacion&publicacion=${p.id}#publicacion-${p.id}`,
           leida: false,
         });
       }
@@ -178,7 +244,11 @@ describe('PublicacionesService (permisos y reglas, RF01, RF02 y RF10)', () => {
       pubs.crear(perdido());
       expect(avisosDe(andrea)).toHaveLength(0);
       expect(avisosDe(1)).toHaveLength(1);
-      expect(TestBed.inject(NotificacionesService).mias().some((n) => n.mensaje.startsWith('Nueva publicación'))).toBe(false);
+      expect(
+        TestBed.inject(NotificacionesService)
+          .mias()
+          .some((n) => n.mensaje.startsWith('Nueva publicación')),
+      ).toBe(false);
     });
   });
 });

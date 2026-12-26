@@ -251,8 +251,8 @@ describe('CasosService (reclamo entre usuarios, RF08 y RF09)', () => {
   });
 
   describe('enlaces de los avisos', () => {
-    const RECLAMOS = '/mi-espacio?tab=reclamos';
-    const RECIBIDOS = '/mi-espacio?tab=recibidos';
+    const reclamo = (id: number) => `/mi-espacio?tab=reclamos#caso-${id}`;
+    const recibido = (id: number) => `/mi-espacio?tab=recibidos#caso-${id}`;
 
     /** Enlaces de los avisos de casos de una persona, del más reciente al más antiguo. */
     const enlaces = (correo: string) => {
@@ -264,50 +264,52 @@ describe('CasosService (reclamo entre usuarios, RF08 y RF09)', () => {
         .map((n) => n.enlace);
     };
 
-    it('nuevo reclamo, aceptación, entrega y cierre llevan a la pestaña de cada parte', () => {
+    it('nuevo reclamo, aceptación, entrega y cierre llevan al caso exacto de cada parte', () => {
       entrar(MARIA);
-      casos.reclamar(2, 'un gato');
+      const otro = casos.reclamar(2, 'un gato');
       entrar(ANDREA);
       const c = casos.reclamar(2, 'un dinosaurio');
-      expect(enlaces(ANDREA)).toEqual([RECLAMOS]);
-      expect(enlaces(CARLOS)).toEqual([RECIBIDOS, RECIBIDOS]);
+      expect(enlaces(ANDREA)).toEqual([reclamo(c.id)]);
+      expect(enlaces(CARLOS)).toEqual([recibido(c.id), recibido(otro.id)]);
       casos.aceptar(c.id);
       casos.marcarEntregado(c.id);
-      expect(enlaces(ANDREA)).toEqual([RECLAMOS, RECLAMOS, RECLAMOS]);
+      expect(enlaces(ANDREA)).toEqual(Array(3).fill(reclamo(c.id)));
       casos.confirmarRecepcion(c.id);
-      expect(enlaces(CARLOS)).toEqual([RECIBIDOS, RECIBIDOS, RECIBIDOS]);
+      expect(enlaces(CARLOS)).toEqual([recibido(c.id), recibido(c.id), recibido(otro.id)]);
       // El reclamo de María se cierra porque el objeto se entregó a otra persona
-      expect(enlaces(MARIA)).toEqual([RECLAMOS, RECLAMOS]);
+      expect(enlaces(MARIA)).toEqual(Array(2).fill(reclamo(otro.id)));
     });
 
     it('rechazo, expiración y retiro por moderación llevan a Mis reclamos', () => {
       entrar(ANDREA);
       const c = casos.reclamar(2, 'un gato');
-      casos.reclamar(5, 'ESPE');
+      const otro = casos.reclamar(5, 'ESPE');
       entrar(CARLOS);
       casos.rechazar(c.id);
-      expect(enlaces(ANDREA)[0]).toBe(RECLAMOS);
+      expect(enlaces(ANDREA)[0]).toBe(reclamo(c.id));
       casos.expirarVencidos(new Date(Date.now() + 8 * 86_400_000));
-      expect(enlaces(ANDREA)).toEqual([RECLAMOS, RECLAMOS, RECLAMOS, RECLAMOS]);
-      casos.reclamar(5, 'ESPE');
+      expect(enlaces(ANDREA)).toEqual([reclamo(otro.id), reclamo(c.id), reclamo(otro.id), reclamo(c.id)]);
+      const nuevo = casos.reclamar(5, 'ESPE');
       entrar('admin@espe.edu.ec');
       pubs.eliminar(5, 'Contenido no apto');
-      expect(enlaces(ANDREA)[0]).toBe(RECLAMOS);
+      expect(enlaces(ANDREA)[0]).toBe(reclamo(nuevo.id));
       expect(enlaces(ANDREA).length).toBe(6);
     });
 
-    it('un reporte avisa a la otra parte, y su resolución a ambas, en su pestaña; al admin en /admin', () => {
+    it('un reporte y su resolución enlazan al caso exacto para cada rol', () => {
       entrar(ANDREA);
       const c = casos.reclamar(2, 'un dinosaurio');
       entrar(CARLOS);
       casos.aceptar(c.id);
       casos.reportar(c.id, 'No llega a la cita acordada');
-      expect(enlaces(ANDREA)[0]).toBe(RECLAMOS);
+      expect(enlaces(ANDREA)[0]).toBe(reclamo(c.id));
       entrar('admin@espe.edu.ec');
-      expect(TestBed.inject(NotificacionesService).mias()[0].enlace).toBe('/admin');
+      expect(TestBed.inject(NotificacionesService).mias()[0].enlace).toBe(
+        `/admin?tab=reportes&caso=${c.id}#caso-${c.id}`,
+      );
       casos.resolverReporte(c.id, 'Se cierra el caso');
-      expect(enlaces(ANDREA)[0]).toBe(RECLAMOS);
-      expect(enlaces(CARLOS)[0]).toBe(RECIBIDOS);
+      expect(enlaces(ANDREA)[0]).toBe(reclamo(c.id));
+      expect(enlaces(CARLOS)[0]).toBe(recibido(c.id));
     });
   });
 });

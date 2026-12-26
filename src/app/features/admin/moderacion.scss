@@ -1,4 +1,13 @@
-.filtros { display: grid; gap: 1rem; padding-block: clamp(1.25rem, 3vw, 2rem); }
+.filtros { display: grid; gap: 0.625rem; padding: clamp(0.75rem, 2.5vw, 1.5rem); }
+
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  select { width: auto; border-radius: var(--fi-radio-pill); }
+  [aria-pressed='true'] { background: var(--fi-bosque); border-color: var(--fi-bosque); color: #fff; }
+}
 
 .filas { display: grid; gap: var(--fi-hueco); margin-top: var(--fi-hueco); list-style: none; }
 

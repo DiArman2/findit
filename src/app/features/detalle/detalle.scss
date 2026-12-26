@@ -29,27 +29,26 @@ h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); }
 
 .reclamo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 2rem;
+  justify-items: start;
+  gap: 1.25rem;
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  overflow-wrap: anywhere;
 
-  &__texto { display: grid; align-content: start; gap: 1rem; }
-  &__accion { display: grid; align-content: start; justify-items: start; gap: 1rem; min-width: 0; overflow-wrap: anywhere; }
+  &__texto, &__accion {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    min-width: 0;
+  }
 }
 
-.pregunta {
-  display: flex;
-  gap: 1rem;
+.formulario {
+  display: grid;
+  gap: 0.75rem;
   width: 100%;
-  padding: 1.25rem;
-  border-radius: var(--fi-radio-sm);
-  background: var(--fi-fondo);
-  font-size: 1.0625rem;
-
-  &.privada { background: var(--fi-acento-suave); }
 }
-
-.formulario, .mi-reclamo { display: grid; gap: 1rem; width: 100%; justify-items: start; }
-.formulario .campo { width: 100%; }
 
 .franja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 
